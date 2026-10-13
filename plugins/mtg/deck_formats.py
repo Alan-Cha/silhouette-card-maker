@@ -291,24 +291,6 @@ def extract_card_name(raw_name: str) -> str:
     return ".".join(parts[:-1]) if len(parts) > 1 else parts[0]
 
 
-def extract_mpcfill_card_ids(deck_text: str) -> set[str]:
-    """Extract all unique card IDs from MPCFill XML for prefetching."""
-    data = ET.fromstring(deck_text)
-    card_ids = set()
-
-    fronts = data.find("fronts")
-    if fronts:
-        for front in fronts.findall("card"):
-            card_ids.add(front.find("id").text)
-
-    backs = data.find("backs")
-    if backs:
-        for back in backs.findall("card"):
-            card_ids.add(back.find("id").text)
-
-    return card_ids
-
-
 def parse_mpcfill_xml(deck_text, handle_card: Callable) -> None:
     """
     Parse MPCFill XML and call handle_card once per slot.
@@ -340,7 +322,7 @@ def parse_mpcfill_xml(deck_text, handle_card: Callable) -> None:
             slots[slot_idx]["front_name"] = name
 
     # Assign backs to ALL their slots
-    if backs:
+    if backs is not None:
         for back in backs.findall("card"):
             card_id = back.find("id").text
             name = extract_card_name(back.find("name").text)
