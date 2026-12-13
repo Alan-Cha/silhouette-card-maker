@@ -31,6 +31,7 @@ def parse_deck_helper(deck_text: str, handle_card: Callable, is_card_line: Calla
         print(f'Errors: {error_lines}')
 
 def parse_deckplanet(deck_text: str, handle_card: Callable) -> None:
+    # Alternate prints have a '_PR', '_PR2', ... suffix. See to_image_card_number() in gundam.py.
     pattern = compile(r'^(\d+)\s+(.+)\s+\[(.+)\]$')  # '{Quantity} {Name} [{Card Number}]'
 
     def is_deckplanet_line(line) -> bool:
@@ -47,6 +48,7 @@ def parse_deckplanet(deck_text: str, handle_card: Callable) -> None:
     parse_deck_helper(deck_text, handle_card, is_deckplanet_line, extract_deckplanet_card_data)
 
 def parse_limitless(deck_text: str, handle_card: Callable) -> None:
+    # Only base card numbers: Limitless doesn't record alternate prints.
     pattern = compile(r'^(\d+)\s+(.+)\s+([A-Z0-9]+-\d+)$')  # '{Quantity} {Name} {Card Number}'
 
     def is_limitless_line(line) -> bool:
@@ -63,6 +65,7 @@ def parse_limitless(deck_text: str, handle_card: Callable) -> None:
     parse_deck_helper(deck_text, handle_card, is_limitless_line, extract_limitless_card_data)
 
 def parse_egman(deck_text: str, handle_card: Callable) -> None:
+    # Only base card numbers: in Egman's deck builder, alternate art is a display option, not part of the deck.
     pattern = compile(r'^(\d+)\s+([A-Z0-9]+-\d+)\s+([^|]+)')  # '{Quantity} {Card Number} {Name}'
 
     def is_egman_line(line) -> bool:
@@ -79,7 +82,9 @@ def parse_egman(deck_text: str, handle_card: Callable) -> None:
     parse_deck_helper(deck_text, handle_card, is_egman_line, extract_egman_card_data)
 
 def parse_exburst(deck_text: str, handle_card: Callable) -> None:
-    pattern = compile(r'^(\d+)\s+x\s+([A-Z0-9]+-\d+).*$') # '{Quantity} x {Card Number}'
+    # Alternate prints have a '-ALT1', '-ALT2', ... suffix when exported with
+    # "Include alternate arts". See to_image_card_number() in gundam.py.
+    pattern = compile(r'^(\d+)\s+x\s+([A-Z0-9]+-\d+(?:-ALT\d+)?).*$') # '{Quantity} x {Card Number}'
 
     def is_exburst_line(line) -> bool:
         return bool(pattern.match(line))

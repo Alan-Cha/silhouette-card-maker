@@ -11,9 +11,22 @@ CARD_ART_URL_TEMPLATE = 'https://www.gundam-gcg.com/en/images/cards/card/{card_n
 
 OUTPUT_CARD_ART_FILE_TEMPLATE = '{deck_index}{card_number}{quantity_counter}{extension}'
 
+# A card's alternate prints (parallels, promos, etc.) have their own images on the
+# official site, named '{card number}_p1', '_p2', ... Decklist sites name them
+# differently (checked December 2026):
+#   - ExBurst: '-ALT1', '-ALT2', ..., in the same order as the official site, so
+#     '-ALT{n}' maps exactly to '_p{n}'. ExBurst only exports these suffixes when
+#     "Include alternate arts" is ticked.
+#   - DeckPlanet: '_PR', '_PR2', ..., in its own order, which doesn't always match the
+#     official site. '_PR' is mapped to '_p1' as a best guess: this gets the matching
+#     print for about 95% of '_PR' cards. For the rest, it downloads a different print
+#     of the same card (e.g. DeckPlanet's 'GD01-005_PR' is the official 'GD01-005_p2').
+#     '_PR2' and higher aren't mapped, so those cards fail with a 404 error.
+#   - Limitless and Egman: decklists only contain base card numbers, because neither
+#     site records which print a deck uses.
 def to_image_card_number(card_number: str) -> str:
-    # DeckPlanet marks promo printings with '_PR'; the official site names them '_p1'
-    return sub(r'_PR$', '_p1', card_number, flags=IGNORECASE)
+    card_number = sub(r'-ALT(\d+)$', r'_p\1', card_number)  # ExBurst
+    return sub(r'_PR$', '_p1', card_number, flags=IGNORECASE)  # DeckPlanet
 
 def request_bandai(query: str) -> Response:
     r = session.get(query, headers = {'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'})
