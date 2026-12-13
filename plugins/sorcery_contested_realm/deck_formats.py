@@ -4,7 +4,7 @@ from re import compile
 import os
 from plugins.sorcery_contested_realm.curiosa import get_curiosa_decklist
 
-card_data_tuple = Tuple[str, int, str, bool] # Name, Quantity, Image URL, Is Site
+card_data_tuple = Tuple[str, int, str] # Name, Quantity, Image URL
 
 def parse_deck_helper(deck_text: str, handle_card: Callable, deck_splitter: Callable, is_card_line: Callable[[str], bool], extract_card_data: Callable[[str], card_data_tuple]) -> None:
     error_lines = []
@@ -14,11 +14,11 @@ def parse_deck_helper(deck_text: str, handle_card: Callable, deck_splitter: Call
         if is_card_line(line):
             index = index + 1
 
-            name, quantity, image_url, is_site = extract_card_data(line)
+            name, quantity, image_url = extract_card_data(line)
 
             print(f'Index: {index}, quantity: {quantity}, name: {name}')
             try:
-                handle_card(index, name, image_url, quantity, is_site)
+                handle_card(index, name, image_url, quantity)
             except Exception as e:
                 print(f'Error: {e}')
                 error_lines.append((line, e))
@@ -68,9 +68,8 @@ def parse_curiosa(deck_text: str, handle_card: Callable) -> None:
                     (printing.get('meta', {}).get('image') for printing in printings if printing.get('id') == printing_id),
                     printings[0].get('meta', {}).get('image') if printings else None
                 )
-                is_site = card.get('engine', {}).get('type') == 'Site'
 
-                return (card_name, quantity, card_image, is_site)
+                return (card_name, quantity, card_image)
 
         parse_deck_helper(deck_id, handle_card, split_curiosa_deck, is_curiosa_line, extract_curiosa_card_data)
 

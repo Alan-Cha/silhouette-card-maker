@@ -22,17 +22,8 @@ python plugins/sorcery_contested_realm/fetch.py game/decklist/deck.txt curiosa_u
 
 Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy).
 
-## Card Backs
-
-Sorcery has two card backs: spellbook cards have one back, and Sites (atlas cards) have another.
-
-Put the spellbook card back in [game/back](../../game/back/). Then pass the atlas card back with `--atlas_back`. The plugin saves a copy of the atlas back in [game/double_sided](../../game/double_sided/) for each Site, so one PDF prints both backs.
-
-```sh
-python plugins/sorcery_contested_realm/fetch.py game/decklist/deck.txt curiosa_url --atlas_back atlas_back.png
-```
-
-Card images show Sites in portrait orientation. If the atlas back image is landscape, the plugin turns it to portrait to match.
+> [!TIP]
+> Sorcery uses two card backs: one for spellbook cards and one for Sites (atlas cards). The plugin fetches only the front images. Put the card back you need in [game/back/](../../game/back/) before you create your PDF.
 
 ## CLI Options
 
@@ -40,10 +31,7 @@ Card images show Sites in portrait orientation. If the atlas back image is lands
 Usage: fetch.py [OPTIONS] DECK_PATH {curiosa_url}
 
 Options:
-  --atlas_back FILE  The path to an atlas card back image. Sites get this back
-                     in game/double_sided/. Put the spellbook card back in
-                     game/back/.
-  --help             Show this message and exit.
+  --help  Show this message and exit.
 ```
 
 ## Formats
