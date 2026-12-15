@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class ScryfallLanguage(Enum):
     ENGLISH            = "en"
     SPANISH            = "sp"

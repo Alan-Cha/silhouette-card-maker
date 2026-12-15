@@ -1,10 +1,13 @@
 # Based on https://github.com/Yeet195/DeckParser
 
-import os
-import numpy as np
 import base64
+import os
 from enum import Enum
+
+import numpy as np
+
 from utilities import read_decklist
+
 
 def cards(deck):
     # Converts decks from [[main][extra][side]] to {[passcode]:[quantity]}

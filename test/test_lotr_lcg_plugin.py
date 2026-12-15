@@ -2,20 +2,19 @@
 Tests for the Lord of the Rings LCG plugin.
 Tests RingsDB references, fellowship/scenario parsing, and public API access.
 """
-from io import BytesIO
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
-
-from plugins.lotr_lcg.card_entry import CardEntry
 
 import pytest
 from PIL import Image
 
+from plugins.lotr_lcg.card_entry import CardEntry
 from plugins.lotr_lcg.deck_formats import (
     DeckFormat,
     extract_decklist_id,

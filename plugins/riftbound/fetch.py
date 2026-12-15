@@ -1,13 +1,14 @@
 import sys
 from os import path
-from click import command, argument, option, Choice
+
+from click import Choice, argument, command, option
 
 # Add parent directory to path to allow imports when run as a script
 REPO_ROOT = path.abspath(path.join(path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO_ROOT)
 
+from plugins.riftbound.api import ImageServer, fetch_card_art, get_handle_card
 from plugins.riftbound.deck_formats import DeckFormat, parse_deck
-from plugins.riftbound.api import fetch_card_art, ImageServer, get_handle_card
 from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = path.join(REPO_ROOT, 'game', 'front')

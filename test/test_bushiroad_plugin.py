@@ -5,14 +5,20 @@ Tests deck URL pattern matching and image fetching from Bushiroad CDNs.
 import os
 import shutil
 import tempfile
-import pytest
 from io import BytesIO
 from unittest.mock import MagicMock, patch
+
+import pytest
 from PIL import Image
 
-from plugins.bushiroad.bushiroad import request_bushiroad, GameTitle, resolve_image_url, get_handle_card, fetch_decklist
+from plugins.bushiroad.bushiroad import (
+    GameTitle,
+    fetch_decklist,
+    get_handle_card,
+    request_bushiroad,
+    resolve_image_url,
+)
 from plugins.bushiroad.deck_formats import DeckFormat, parse_deck
-
 
 # --- Unit Tests ---
 

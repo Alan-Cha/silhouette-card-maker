@@ -5,40 +5,41 @@ import json
 import math
 import os
 import tempfile
-import pytest
 from pathlib import Path
 from unittest.mock import patch
+
+import pytest
 from PIL import Image
 
 import utilities
+from enums import Orientation
 from utilities import (
-    parse_crop_string,
-    convertInToCrop,
-    get_image_file_paths,
-    check_paths_subset,
-    resolve_image_with_any_extension,
-    calculate_max_print_bleed,
-    delete_hidden_files_in_directory,
-    get_directory,
-    offset_images,
-    save_offset,
-    load_saved_offset,
-    OffsetData,
-    get_back_card_image_path,
-    crop_and_scale_image,
-    draw_card_with_bleed,
-    draw_card_layout,
-    add_front_back_pages,
+    EXTRA_LAYOUTS_ENV,
     FitMode,
+    OffsetData,
+    add_front_back_pages,
     asset_directory,
-    merge_extra_layouts,
+    calculate_max_print_bleed,
+    check_paths_subset,
+    clean_file_name,
+    convertInToCrop,
+    crop_and_scale_image,
+    delete_hidden_files_in_directory,
+    draw_card_layout,
+    draw_card_with_bleed,
     extra_layout_paths,
     find_extra_layout_owner,
-    EXTRA_LAYOUTS_ENV,
-    clean_file_name,
+    get_back_card_image_path,
+    get_directory,
+    get_image_file_paths,
+    load_saved_offset,
+    merge_extra_layouts,
+    offset_images,
+    parse_crop_string,
     read_decklist,
+    resolve_image_with_any_extension,
+    save_offset,
 )
-from enums import Orientation
 
 
 class TestParseCropString:

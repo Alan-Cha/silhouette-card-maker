@@ -7,29 +7,37 @@ import os
 import shutil
 import tempfile
 import warnings
-import pytest
-import requests
-from unittest.mock import patch, MagicMock
+from typing import List
+from unittest.mock import MagicMock, patch
 from xml.etree import ElementTree as ET
 
+import pytest
+import requests
+
+from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
 from plugins.mtg.deck_formats import (
     DeckFormat,
+    parse_archidekt,
     parse_deck,
-    parse_simple_list,
+    parse_deckstats,
+    parse_dek,
+    parse_moxfield,
+    parse_mpcfill_xml,
     parse_mtga,
     parse_mtgo,
-    parse_dek,
-    parse_archidekt,
-    parse_deckstats,
-    parse_moxfield,
     parse_scryfall_json,
-    parse_mpcfill_xml,
+    parse_simple_list,
 )
-from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
 from plugins.mtg.mpcfill import MPCFillFetcher, request_mpcfill, write_image
-from plugins.mtg.scryfall import request_scryfall, get_handle_card, fetch_card, fetch_printings, build_image_url, fetch_image
-from typing import List
-from plugins.mtg.patterns import MOXFIELD_PATTERN, DECKSTATS_PATTERN
+from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
+from plugins.mtg.scryfall import (
+    build_image_url,
+    fetch_card,
+    fetch_image,
+    fetch_printings,
+    get_handle_card,
+    request_scryfall,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

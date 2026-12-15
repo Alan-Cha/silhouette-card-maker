@@ -1,8 +1,9 @@
 from os import path
-from requests import Response, Session
-from time import sleep
 from re import sub
-from unicodedata import normalize, category
+from time import sleep
+from unicodedata import category, normalize
+
+from requests import Response, Session
 
 from utilities import clean_file_name, guess_extension
 

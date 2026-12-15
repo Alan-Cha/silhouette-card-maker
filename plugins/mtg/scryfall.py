@@ -1,13 +1,13 @@
 import os
+import time
 from io import BytesIO
 from typing import List, Optional, Tuple
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
-import requests
-import time
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
+import requests
 from PIL import Image
 
-from .common import ScryfallLanguage, to_scryfall_api_lang
+from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
 from utilities import clean_file_name
 
 double_sided_layouts = ['transform', 'modal_dfc', 'double_faced_token', 'reversible_card', 'meld']

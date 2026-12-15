@@ -23,7 +23,8 @@ import time
 from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from glob import glob, escape as glob_escape
+from glob import escape as glob_escape
+from glob import glob
 
 import requests
 

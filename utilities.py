@@ -1,24 +1,25 @@
-from enum import Enum
 import codecs
 import itertools
 import json
 import math
-import filetype
 import os
 import re
 import sys
+from enum import Enum
 from glob import escape, glob
 from pathlib import Path
 from typing import Dict, List, Optional
 from xml.dom import ValidationErr
 
+import filetype
 from natsort import natsorted
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 from pydantic import BaseModel, model_validator
 
 import page_manager
 import size_convert
-from enums import Registration, Orientation, OrientationMode, Variant
+from enums import Orientation, OrientationMode, Registration, Variant
+
 
 def configure_console_encoding() -> None:
     """Reconfigure stdout/stderr to UTF-8, so printing non-ASCII card names

@@ -1,9 +1,11 @@
-from enum import Enum
 import os
-from typing import Callable
-from plugins.ashes_reborn.ashes import fetch_deck_data
+from enum import Enum
 from re import compile
+from typing import Callable
+
+from plugins.ashes_reborn.ashes import fetch_deck_data
 from utilities import read_decklist
+
 
 def parse_ashes(deck_text: str, handle_card: Callable):
     SHARE_URL_PATTERN = compile(r'https\:\/\/ashes.live\/decks\/share\/(.+)\/*')

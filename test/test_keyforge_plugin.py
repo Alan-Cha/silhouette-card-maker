@@ -10,13 +10,22 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from plugins.keyforge import archonarcana, deck_formats, mastervault
-from plugins.keyforge.archonarcana import (API_URL, entry_to_title,
-                                           get_handle_card, normalize_title,
-                                           query_page_image,
-                                           request_archonarcana, resolve_card,
-                                           translate_special_characters)
-from plugins.keyforge.deck_formats import (DeckFormat, parse_archon_arcana,
-                                           parse_deck, parse_deck_url)
+from plugins.keyforge.archonarcana import (
+    API_URL,
+    entry_to_title,
+    get_handle_card,
+    normalize_title,
+    query_page_image,
+    request_archonarcana,
+    resolve_card,
+    translate_special_characters,
+)
+from plugins.keyforge.deck_formats import (
+    DeckFormat,
+    parse_archon_arcana,
+    parse_deck,
+    parse_deck_url,
+)
 from plugins.keyforge.mastervault import extract_deck_id, get_deck_card_counts
 
 # A stable, public deck used for Master Vault integration tests.

@@ -1,10 +1,11 @@
 from os import path
-from requests import Response, Session
+from re import compile, sub
 from time import sleep
-from re import sub, compile
-from urllib.parse import quote
-from PIL import Image
 from typing import Tuple
+from urllib.parse import quote
+
+from PIL import Image
+from requests import Response, Session
 
 from utilities import clean_file_name
 

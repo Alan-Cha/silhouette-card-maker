@@ -1,6 +1,7 @@
 import sys
 from os import path
-from click import command, argument, Choice
+
+from click import Choice, argument, command
 
 # Add parent directory to path to allow imports when run as a script
 REPO_ROOT = path.abspath(path.join(path.dirname(__file__), '..', '..'))

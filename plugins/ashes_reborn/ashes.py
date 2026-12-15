@@ -1,8 +1,9 @@
-from os import path
-from requests import Response, Session
-from time import sleep
 from enum import Enum
+from os import path
 from re import sub
+from time import sleep
+
+from requests import Response, Session
 
 from utilities import clean_file_name
 

@@ -1,7 +1,8 @@
-from enum import Enum
-from typing import Callable, Tuple
-from re import compile
 import os
+from enum import Enum
+from re import compile
+from typing import Callable, Tuple
+
 from plugins.sorcery_contested_realm.curiosa import get_curiosa_decklist
 from utilities import read_decklist
 

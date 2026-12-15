@@ -15,3 +15,7 @@ markers = [
 filterwarnings = [
     "ignore::pyparsing.exceptions.PyparsingDeprecationWarning",
 ]
+
+[tool.isort]
+profile = "black"
+src_paths = [".", "test"]

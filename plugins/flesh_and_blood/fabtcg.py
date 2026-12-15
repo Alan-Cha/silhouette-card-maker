@@ -1,8 +1,10 @@
 from os import path
-from requests import Response, Session
-from time import sleep
 from re import sub
-from .deck_formats import Pitch
+from time import sleep
+
+from requests import Response, Session
+
+from plugins.flesh_and_blood.deck_formats import Pitch
 from utilities import clean_file_name
 
 # CardVault's card_id endpoint takes a deterministic slug rather than a search

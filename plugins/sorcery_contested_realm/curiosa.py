@@ -1,7 +1,8 @@
-from os import path
-from requests import Session
-from time import sleep
 from json import dumps
+from os import path
+from time import sleep
+
+from requests import Session
 
 from utilities import clean_file_name
 
