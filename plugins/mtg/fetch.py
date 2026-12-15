@@ -9,8 +9,8 @@ sys.path.insert(0, REPO_ROOT)
 
 from plugins.mtg.common import ScryfallLanguage
 from plugins.mtg.deck_formats import DeckFormat, parse_deck
-from plugins.mtg.scryfall import get_handle_card as scryfall_get_handle_card
 from plugins.mtg.mpcfill import MPCFillFetcher
+from plugins.mtg.scryfall import get_handle_card as scryfall_get_handle_card
 from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = os.path.join(REPO_ROOT, 'game', 'front')

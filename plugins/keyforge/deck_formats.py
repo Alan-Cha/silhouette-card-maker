@@ -3,9 +3,13 @@ from os.path import isfile
 from typing import Callable, List
 
 from plugins.keyforge.archonarcana import entry_to_title, normalize_title
-from plugins.keyforge.mastervault import (card_count_tuple, extract_deck_id,
-                                           get_deck_card_counts)
+from plugins.keyforge.mastervault import (
+    card_count_tuple,
+    extract_deck_id,
+    get_deck_card_counts,
+)
 from utilities import read_decklist
+
 
 # Unlike other plugins' parse_deck_helper, this takes an already-aggregated
 # (reference, quantity) list rather than raw deck_text + line-matcher callables:

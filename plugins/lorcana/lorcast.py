@@ -1,10 +1,10 @@
 import os
 import re
-import requests
 import time
 from io import BytesIO
 from typing import Optional
 
+import requests
 from PIL import Image
 
 from utilities import clean_file_name

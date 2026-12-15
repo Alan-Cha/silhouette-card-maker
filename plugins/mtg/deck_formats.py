@@ -3,17 +3,15 @@ import io
 import json
 import os
 import re
-
 from enum import Enum
 from typing import Callable, Tuple
 from xml.etree import ElementTree as ET
-
-from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
 
 import cloudscraper
 import mtg_parser
 import requests
 
+from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
 from utilities import clean_file_name, guess_extension
 
 card_data_tuple = Tuple[str, str, int, int]

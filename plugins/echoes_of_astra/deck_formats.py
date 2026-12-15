@@ -1,9 +1,11 @@
-from enum import Enum
-from typing import Callable
-from re import compile
 import os
+from enum import Enum
+from re import compile
+from typing import Callable
+
 from plugins.echoes_of_astra.api import get_astra_deck
 from utilities import read_decklist
+
 
 def parse_astra(deck_text: str, handle_card: Callable) -> None:
     SHARE_URL_PATTERN = compile(r'https\:\/\/www\.astra-builder\.com\/\w+\/create\?deck=(\d+)')

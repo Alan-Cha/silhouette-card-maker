@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import Callable
-from .elestrals import DECK_ID_URL_TEMPLATE, request_elestrals
+
+from plugins.elestrals.elestrals import DECK_ID_URL_TEMPLATE, request_elestrals
 from utilities import read_decklist
 
 # card_data_tuple = Tuple[str, str, int] # name, image, quantity

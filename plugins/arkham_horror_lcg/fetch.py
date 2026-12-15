@@ -7,8 +7,8 @@ import click
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO_ROOT)
 
-from plugins.arkham_horror_lcg.deck_formats import DeckFormat, parse_deck
 from plugins.arkham_horror_lcg.api import get_handle_card
+from plugins.arkham_horror_lcg.deck_formats import DeckFormat, parse_deck
 from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = os.path.join(REPO_ROOT, 'game', 'front')

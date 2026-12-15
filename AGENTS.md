@@ -175,6 +175,7 @@ The theme is included as a git submodule in `hugo/themes/hextra/`.
 - Card images are processed with Pillow (PIL)
 - PDFs are generated using reportlab
 - Hugo content uses Hextra shortcodes (e.g., `{{< youtube >}}`, `{{% ref %}}`)
+- Imports are sorted with isort, using the settings in `pyproject.toml`. Run `pip install isort`, then `isort <file>` on each Python file you change. Plugin modules import each other with absolute `plugins.<game>.<module>` imports, not relative imports.
 
 ## Testing Workflow
 

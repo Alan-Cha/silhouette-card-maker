@@ -1,7 +1,8 @@
 from os import path
+from time import sleep
+
 from requests import Response, Session
 from requests.exceptions import HTTPError
-from time import sleep
 
 from utilities import clean_file_name, guess_extension
 
