@@ -2,6 +2,7 @@
 Tests for the MTG plugin.
 Tests deck format parsing and image fetching from Scryfall.
 """
+import base64
 import builtins
 import os
 import shutil
@@ -27,7 +28,7 @@ from plugins.mtg.deck_formats import (
     parse_mpcfill_xml,
 )
 from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
-from plugins.mtg.mpcfill import MPCFillFetcher, write_image
+from plugins.mtg.mpcfill import MPCFillFetcher, request_mpcfill, write_image
 from plugins.mtg.scryfall import request_scryfall, get_handle_card, fetch_card, fetch_printings, build_image_url, fetch_image
 from typing import List
 from plugins.mtg.patterns import MOXFIELD_PATTERN, DECKSTATS_PATTERN
@@ -1540,6 +1541,35 @@ class TestWriteImage:
         write_image(str(tmp_path), '2SolRing', PNG_BYTES)
 
         assert sorted(p.name for p in tmp_path.iterdir()) == ['1SolRing.jpg', '2SolRing.png']
+
+
+class TestRequestMPCFill:
+    """Test how request_mpcfill decodes the Apps Script response."""
+
+    def fake_response(self, content, content_type):
+        response = MagicMock()
+        response.content = content
+        response.headers = {'content-type': content_type}
+        return response
+
+    def test_decodes_a_base64_image(self):
+        response = self.fake_response(base64.b64encode(JPG_BYTES), 'text/plain; charset=utf-8')
+
+        with patch('plugins.mtg.mpcfill.session.get', return_value=response):
+            assert request_mpcfill('card_id') == JPG_BYTES
+
+    def test_html_error_page_is_not_saved_as_an_image(self):
+        """For a bad card ID the Apps Script returns HTTP 200 with an HTML page.
+
+        A non-strict decode turned that page into bytes that were then saved as
+        a .png file and reported as a successful fetch.
+        """
+        page = b'<!DOCTYPE html><html><head><title>Error</title></head><body>Not found</body></html>'
+        response = self.fake_response(page, 'text/html; charset=utf-8')
+
+        with patch('plugins.mtg.mpcfill.session.get', return_value=response):
+            with pytest.raises(ValueError, match=r'not an image \(content type: text/html'):
+                request_mpcfill('bad_id')
 
 
 class TestMPCFillFetcher:

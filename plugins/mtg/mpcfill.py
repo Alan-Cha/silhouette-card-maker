@@ -17,6 +17,7 @@ size of the whole deck. That matters because the images are large: a 91-card dec
 of high-resolution PNGs can total several hundred megabytes.
 """
 
+import binascii
 import os
 import time
 from base64 import b64decode
@@ -47,7 +48,16 @@ def request_mpcfill(card_id: str) -> bytes:
     base_url = "https://script.google.com/macros/s/AKfycbw8laScKBfxda2Wb0g63gkYDBdy8NWNxINoC4xDOwnCQ3JMFdruam1MdmNmN4wI5k4/exec?id="
     r = session.get(base_url + card_id, headers={"user-agent": "silhouette-card-maker/0.1", "accept": "*/*"})
     r.raise_for_status()
-    return b64decode(r.content)
+
+    # For a bad or unavailable card ID, the Apps Script returns HTTP 200 with an
+    # HTML error page. A non-strict b64decode() skips the characters that are not
+    # base64 and decodes the rest into bytes that are saved as an image but are
+    # not one. A valid response is pure base64, so decode strictly.
+    try:
+        return b64decode(r.content, validate=True)
+    except binascii.Error as e:
+        content_type = r.headers.get('content-type', 'unknown')
+        raise ValueError(f'MPCFill returned a response that is not an image (content type: {content_type})') from e
 
 
 def write_image(output_dir: str, stem: str, card_art: bytes) -> str:
