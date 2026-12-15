@@ -1480,14 +1480,11 @@ def generate_pdf(
             )
 
         if len(pages) == 0:
+            open_cmd = {'darwin': 'open', 'win32': 'explorer'}.get(sys.platform, 'xdg-open')
+            front_dir = os.path.normpath(front_dir_path)
             print(
-                f'No pages were generated because no card images were found in "{front_dir_path}".\n'
-                f'Add card images to this directory and try again.\n'
-                f'You can inspect its contents with "ls {front_dir_path}" on macOS/Linux '
-                f'or "Get-ChildItem {front_dir_path}" on PowerShell.\n'
-                f'To open the directory in the file explorer, use "open {front_dir_path}" '
-                f'on macOS, "xdg-open {front_dir_path}" on Linux, or '
-                f'"explorer {front_dir_path}" on Windows.'
+                f'No pages were generated because no supported card images were found in "{front_dir}".\n'
+                f'Add card images to this directory and try again. To open it, run: {open_cmd} "{front_dir}"'
             )
             return
 
