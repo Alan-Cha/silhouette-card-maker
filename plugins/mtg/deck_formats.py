@@ -143,9 +143,12 @@ def parse_dek(deck_text, handle_card: Callable) -> None:
     index = 0
     for card in root.iter('Cards'):
         name = card.get('Name', '').strip()
-        quantity = card.get('Quantity', '')
+        quantity = card.get('Quantity', '').strip()
         if not name or not quantity:
-            print(f'Skipping: {card.attrib}')
+            # A <Cards> entry without a name or quantity is corrupt, so report it with the fetch errors.
+            element = ET.tostring(card, encoding='unicode').strip()
+            print(f'Error: missing Name or Quantity: {element}')
+            error_lines.append((element, ValueError('missing Name or Quantity')))
             continue
 
         index += 1
