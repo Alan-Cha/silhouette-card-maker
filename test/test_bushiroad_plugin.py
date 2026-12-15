@@ -78,7 +78,7 @@ class TestBushiroadURLFormat:
         assert url == "https://ws-tcg.com/wordpress/wp-content/images/cardlist/a/anm_w138/anm_w138_001.png"
 
 
-def _mock_deck_response(game_title_id, img="SET/card.png"):
+def mock_deck_response(game_title_id, img="SET/card.png"):
     response = MagicMock()
     response.json.return_value = {
         "game_title_id": game_title_id,
@@ -93,7 +93,7 @@ class TestBushiroadHostSelection:
     @patch("plugins.bushiroad.bushiroad.request_bushiroad")
     def test_fetch_decklist_defaults_to_en(self, mock_request):
         """fetch_decklist() uses the English Deck Log when no host is given."""
-        mock_request.return_value = _mock_deck_response(1)
+        mock_request.return_value = mock_deck_response(1)
         game_title, _ = fetch_decklist("1HF6L")
         mock_request.assert_called_once_with(
             "https://decklog-en.bushiroad.com/system/app/api/view/1HF6L", "https://decklog-en.bushiroad.com/")
@@ -102,12 +102,12 @@ class TestBushiroadHostSelection:
     @patch("plugins.bushiroad.bushiroad.request_bushiroad")
     def test_jp_game_title_ids(self, mock_request):
         """Japanese Deck Log uses different game title IDs than English."""
-        mock_request.return_value = _mock_deck_response(13)
+        mock_request.return_value = mock_deck_response(13)
         game_title, _ = fetch_decklist("ABCDE", "decklog")
         assert game_title == GameTitle.GODZILLA
 
         # ID 7 is Godzilla on EN but a different, unsupported game on JP
-        mock_request.return_value = _mock_deck_response(7)
+        mock_request.return_value = mock_deck_response(7)
         with pytest.raises(ValueError):
             fetch_decklist("ABCDE", "decklog")
 
@@ -121,7 +121,7 @@ class TestBushiroadHostSelection:
     ])
     @patch("plugins.bushiroad.bushiroad.request_bushiroad")
     def test_url_selects_host(self, mock_request, url, api_url, image_url):
-        mock_request.return_value = _mock_deck_response(1)
+        mock_request.return_value = mock_deck_response(1)
         handle_card = MagicMock()
         parse_deck(url, DeckFormat.BUSHIROAD_URL, handle_card)
         assert mock_request.call_args[0][0] == api_url
