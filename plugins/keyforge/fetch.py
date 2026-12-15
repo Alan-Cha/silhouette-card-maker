@@ -9,7 +9,7 @@ sys.path.insert(0, REPO_ROOT)
 
 from plugins.keyforge.archonarcana import get_handle_card
 from plugins.keyforge.deck_formats import DeckFormat, parse_deck
-from utilities import ensure_directory
+from utilities import ensure_directory, read_decklist
 
 front_directory = path.join(REPO_ROOT, 'game', 'front')
 
@@ -27,8 +27,7 @@ def cli(deck_path: str, format: DeckFormat):
             print(f'{deck_path} is not a valid file.')
             return
 
-        with open(deck_path, 'r') as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(deck_path)
 
     parse_deck(
         deck_text,
