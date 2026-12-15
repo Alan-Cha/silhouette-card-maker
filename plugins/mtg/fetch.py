@@ -11,7 +11,7 @@ from plugins.mtg.common import ScryfallLanguage
 from plugins.mtg.deck_formats import DeckFormat, parse_deck
 from plugins.mtg.scryfall import get_handle_card as scryfall_get_handle_card
 from plugins.mtg.mpcfill import MPCFillFetcher
-from utilities import configure_console_encoding, ensure_directory
+from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = os.path.join(REPO_ROOT, 'game', 'front')
 double_sided_directory = os.path.join(REPO_ROOT, 'game', 'double_sided')
@@ -57,13 +57,7 @@ def cli(
             print(f'{deck_path} is not a valid file.')
             return
 
-        # Decklists are UTF-8. Without an explicit encoding, Python falls back to
-        # the locale encoding, which is cp1252 on Windows and cannot decode card
-        # names with non-ASCII characters. utf-8-sig also drops the byte order
-        # mark that Windows exporters add, which would otherwise end up glued to
-        # the first line of the decklist.
-        with open(deck_path, 'r', encoding='utf-8-sig') as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(deck_path)
 
     mpcfill_fetcher = None
 

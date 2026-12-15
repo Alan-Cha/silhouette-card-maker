@@ -1,9 +1,13 @@
+import ast
+import builtins
+import codecs
 import json
 import math
 import os
 import tempfile
 import pytest
 from pathlib import Path
+from unittest.mock import patch
 from PIL import Image
 
 import utilities
@@ -32,6 +36,7 @@ from utilities import (
     find_extra_layout_owner,
     EXTRA_LAYOUTS_ENV,
     clean_file_name,
+    read_decklist,
 )
 from enums import Orientation
 
@@ -296,6 +301,123 @@ class TestCleanFileName:
             with open(os.path.join(tmpdir, f'{name}.png'), 'wb'):
                 pass
             assert os.listdir(tmpdir) == [f'{name}.png']
+
+
+class TestReadDecklist:
+    """Tests for read_decklist() function."""
+
+    DECKLIST = "1 Lim-Dûl's Vault\n1 妖魔忍竜・黄昏 ハンゾウ\n"
+
+    def read_bytes_as_decklist(self, data: bytes) -> str:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, 'deck.txt')
+            with open(path, 'wb') as deck_file:
+                deck_file.write(data)
+            return read_decklist(path)
+
+    def test_decodes_non_ascii_card_names(self):
+        """Accents and Japanese text should decode correctly."""
+        assert self.read_bytes_as_decklist(self.DECKLIST.encode('utf-8')) == self.DECKLIST
+
+    def test_removes_byte_order_mark(self):
+        """The BOM that some Windows programs write should not stay on the first line."""
+        data = b'\xef\xbb\xbf' + self.DECKLIST.encode('utf-8')
+        assert self.read_bytes_as_decklist(data) == self.DECKLIST
+
+    def test_converts_windows_line_endings(self):
+        """Lines that end with \\r\\n should end with \\n, because the parsers split on \\n."""
+        data = self.DECKLIST.replace('\n', '\r\n').encode('utf-8')
+        assert self.read_bytes_as_decklist(data) == self.DECKLIST
+
+    def test_ignores_system_encoding(self):
+        """The result should not change when the system encoding is cp1252, as on most Windows computers."""
+        real_open = builtins.open
+
+        def cp1252_default_open(file, mode='r', buffering=-1, encoding=None, *args, **kwargs):
+            if 'b' not in mode and encoding is None:
+                encoding = 'cp1252'
+            return real_open(file, mode, buffering, encoding, *args, **kwargs)
+
+        with patch('builtins.open', cp1252_default_open):
+            assert self.read_bytes_as_decklist(self.DECKLIST.encode('utf-8')) == self.DECKLIST
+
+    @pytest.mark.parametrize("codec,bom", [
+        ("utf-16-le", codecs.BOM_UTF16_LE),
+        ("utf-16-be", codecs.BOM_UTF16_BE),
+    ])
+    def test_reads_utf16_with_byte_order_mark(self, codec, bom):
+        """Windows PowerShell 5.1 and Notepad ("Unicode") save UTF-16 with a BOM and \\r\\n line endings."""
+        data = bom + self.DECKLIST.replace('\n', '\r\n').encode(codec)
+        assert self.read_bytes_as_decklist(data) == self.DECKLIST
+
+    def test_utf16_without_byte_order_mark_raises(self):
+        """ASCII text in UTF-16 without a BOM decodes as UTF-8 with NUL characters, so it should fail."""
+        with pytest.raises(ValueError, match='NUL characters'):
+            self.read_bytes_as_decklist('1 Sol Ring\n1 Island\n'.encode('utf-16-le'))
+
+    def test_other_encoding_raises(self):
+        """A file in another encoding, such as cp1252, should fail with a message that tells the user what to do."""
+        with pytest.raises(ValueError, match='Save the decklist as UTF-8'):
+            self.read_bytes_as_decklist("1 Lim-Dûl's Vault\n".encode('cp1252'))
+
+
+def opens_text_file(call: ast.Call) -> bool:
+    """Return True if call opens a file in text mode.
+
+    That is open(), io.open(), or codecs.open() without 'b' in the mode, or
+    Path.read_text(). Path.open() is not found, because it looks the same as
+    Image.open().
+    """
+    func = call.func
+    if isinstance(func, ast.Attribute) and func.attr == 'read_text':
+        return True
+
+    is_builtin_open = isinstance(func, ast.Name) and func.id == 'open'
+    is_module_open = (
+        isinstance(func, ast.Attribute) and func.attr == 'open'
+        and isinstance(func.value, ast.Name) and func.value.id in ('io', 'codecs')
+    )
+    if not (is_builtin_open or is_module_open):
+        return False
+
+    mode = call.args[1] if len(call.args) > 1 else next(
+        (keyword.value for keyword in call.keywords if keyword.arg == 'mode'), None)
+    if mode is None:
+        return True
+    return not (isinstance(mode, ast.Constant) and 'b' in mode.value)
+
+
+class TestPluginsUseReadDecklist:
+    """Tests that the plugins read decklists with read_decklist()."""
+
+    def test_plugins_do_not_open_files_in_text_mode(self):
+        """A text-mode open() uses the system encoding on Windows. The plugins only write
+        images, in binary mode, so a text-mode open() is a decklist read that skips read_decklist()."""
+        text_mode_calls = []
+        for path in sorted((utilities.SCRIPT_DIR / 'plugins').rglob('*.py')):
+            for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Call) and opens_text_file(node):
+                    text_mode_calls.append(f'{path.relative_to(utilities.SCRIPT_DIR)}:{node.lineno}')
+
+        assert text_mode_calls == [], (
+            'Plugins must read decklists with utilities.read_decklist(). '
+            f'These calls open a file in text mode: {", ".join(text_mode_calls)}'
+        )
+
+    @pytest.mark.parametrize("code,expected", [
+        ("open(path)", True),
+        ("open(path, 'r', encoding='utf-8')", True),
+        ("open(path, mode='w')", True),
+        ("io.open(path)", True),
+        ("codecs.open(path, 'r', 'utf-8')", True),
+        ("Path(path).read_text()", True),
+        ("open(path, 'wb')", False),
+        ("open(path, mode='rb')", False),
+        ("Image.open(path)", False),
+    ])
+    def test_finds_text_mode_calls(self, code, expected):
+        """The check must find text-mode calls, so that the test above cannot pass because it finds nothing."""
+        assert opens_text_file(ast.parse(code).body[0].value) == expected
 
 
 class TestResolveImageWithAnyExtension:

@@ -1,4 +1,5 @@
 from enum import Enum
+import codecs
 import itertools
 import json
 import math
@@ -30,6 +31,40 @@ def configure_console_encoding() -> None:
                 stream.reconfigure(encoding='utf-8', errors='backslashreplace')
             except Exception:
                 pass
+
+def read_decklist(path: str) -> str:
+    """Read a decklist file as text.
+
+    Without an encoding, open() uses the system encoding. That is cp1252 on most
+    Windows computers, and it cannot decode many non-ASCII card names. So this
+    function sets the encoding:
+
+    - A file that starts with a UTF-16 byte order mark (BOM) is read as UTF-16.
+      Windows PowerShell 5.1 writes UTF-16 when you save output with >, and
+      Notepad writes it when you save as "Unicode".
+    - All other files are read as UTF-8. utf-8-sig also removes the UTF-8 BOM
+      that some Windows programs write. With plain utf-8, the BOM stays at the
+      start of the first line.
+
+    A decklist never contains a NUL character. A NUL usually means UTF-16 without
+    a BOM, or UTF-32. That file, and a file that is not valid UTF-8, cause a
+    ValueError that tells the user to save the decklist as UTF-8.
+    """
+    with open(path, 'rb') as decklist_file:
+        start = decklist_file.read(2)
+    is_utf16 = start in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+    encoding_name = 'UTF-16' if is_utf16 else 'UTF-8'
+
+    try:
+        with open(path, 'r', encoding='utf-16' if is_utf16 else 'utf-8-sig') as decklist_file:
+            text = decklist_file.read()
+    except UnicodeDecodeError as error:
+        raise ValueError(f'{path} is not a valid {encoding_name} text file ({error}). Save the decklist as UTF-8 and try again.') from error
+
+    if '\0' in text:
+        raise ValueError(f'{path} contains NUL characters, so it is not a UTF-8 text file. Save the decklist as UTF-8 and try again.')
+
+    return text
 
 # Specify directory locations
 # Use Path(__file__).parent to ensure paths work regardless of where script is run from
