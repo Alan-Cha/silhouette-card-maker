@@ -26,8 +26,18 @@ def cli(deck_path: str, format: DeckFormat):
 
     cards = parse_deck(deck_path, format)
 
+    # Record a card that fails and continue, as the other plugins do, so one
+    # bad passcode or failed request does not lose the rest of the deck.
+    error_lines = []
     for passcode, quantity in cards.items():
-        fetch_card_art(passcode, quantity, front_directory)
+        try:
+            fetch_card_art(passcode, quantity, front_directory)
+        except Exception as e:
+            print(f'Error: {e}')
+            error_lines.append((passcode, e))
+
+    if len(error_lines) > 0:
+        print(f'Errors: {error_lines}')
 
 if __name__ == '__main__':
     configure_console_encoding()

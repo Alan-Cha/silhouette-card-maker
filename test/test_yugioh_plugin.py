@@ -5,7 +5,10 @@ Tests deck format parsing and image fetching from ygoprodeck.
 import os
 import shutil
 import tempfile
+from unittest.mock import MagicMock, patch
 import pytest
+import requests
+from click.testing import CliRunner
 
 from plugins.yugioh.deck_formats import DeckFormat, parse_deck, parse_ydk, parse_ydke
 from plugins.yugioh.ygoprodeck import request_api, fetch_card_art
@@ -81,6 +84,49 @@ class TestYDKEFormat:
 
         with pytest.raises(ValueError):
             parse_ydke(invalid_ydke)
+
+
+class TestFetchErrors:
+    """Test that one card that fails does not stop the rest of the deck."""
+
+    MISSING_PASSCODE = 1
+    BLUE_EYES = 89631139
+
+    def run_fetch(self, tmp_path, missing_passcodes):
+        """Run the fetch CLI on a two-card deck, with ygoprodeck replaced by a fake."""
+        from plugins.yugioh import fetch
+
+        deck_path = tmp_path / 'deck.ydk'
+        deck_path.write_text(f'#main\n{self.MISSING_PASSCODE}\n{self.BLUE_EYES}\n#extra\n!side\n', encoding='utf-8')
+        front = tmp_path / 'front'
+
+        def fake_request(query):
+            if any(query.endswith(f'/{passcode}.jpg') for passcode in missing_passcodes):
+                raise requests.HTTPError(f'404 Client Error: Not Found for url: {query}')
+            response = MagicMock()
+            response.content = b'\xff\xd8\xff\xe0' + b'\x00' * 32
+            return response
+
+        with patch.object(fetch, 'front_directory', str(front)), \
+             patch('plugins.yugioh.ygoprodeck.request_api', side_effect=fake_request):
+            result = CliRunner().invoke(fetch.cli, [str(deck_path), 'ydk'])
+
+        return result, sorted(p.name for p in front.iterdir())
+
+    def test_failed_card_does_not_stop_the_rest(self, tmp_path):
+        result, files = self.run_fetch(tmp_path, missing_passcodes=[self.MISSING_PASSCODE])
+
+        assert result.exit_code == 0, result.output
+        assert files == [f'{self.BLUE_EYES}_1.jpg']
+        assert 'Error: 404 Client Error: Not Found for url: https://images.ygoprodeck.com/images/cards/1.jpg' in result.output
+        assert 'Errors: [(1, HTTPError(' in result.output
+
+    def test_no_error_summary_when_every_card_works(self, tmp_path):
+        result, files = self.run_fetch(tmp_path, missing_passcodes=[])
+
+        assert result.exit_code == 0, result.output
+        assert files == [f'{self.MISSING_PASSCODE}_1.jpg', f'{self.BLUE_EYES}_1.jpg']
+        assert 'Error' not in result.output
 
 
 # --- Integration Tests for API and Image Fetching ---
