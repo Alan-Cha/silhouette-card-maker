@@ -7,7 +7,7 @@ import filetype
 import os
 import re
 import sys
-from glob import glob
+from glob import escape, glob
 from pathlib import Path
 from typing import Dict, List, Optional
 from xml.dom import ValidationErr
@@ -1014,8 +1014,10 @@ def resolve_image_with_any_extension(path: str) -> str:
         return str(p)
 
     # Case 2: try to find any file with the same stem
-    pattern = str(p.with_suffix('')) + ".*"   # e.g. "card1.*"
-    matches = glob(pattern)
+    stem = str(p.with_suffix(''))
+    pattern = stem + ".*"   # e.g. "card1.*"
+    # Escape the stem so that [ and ] in card names do not act as glob patterns
+    matches = glob(escape(stem) + ".*")
 
     if len(matches) == 0:
         raise FileNotFoundError(f"Missing image: {pattern}")

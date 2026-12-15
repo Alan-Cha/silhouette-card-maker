@@ -6,6 +6,8 @@ from urllib.parse import quote
 from PIL import Image
 from typing import Tuple
 
+from utilities import clean_file_name
+
 session = Session()
 
 SWUDB_CARD_NUMBER_URL_TEMPLATE = 'https://api.swu-db.com/cards/{set_id}/{set_number}?format=json'
@@ -84,7 +86,7 @@ def fetch_card(
     for counter in range(quantity):
         title_text = '' if title == '' else f',{title}'
 
-        output_file = OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=f'{name}{title_text}', quantity_counter=str(counter + 1))
+        output_file = OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=clean_file_name(f'{name}{title_text}'), quantity_counter=str(counter + 1))
 
         if front_art != None:
             front_image_path = path.join(front_img_dir, output_file)

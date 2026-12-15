@@ -3,7 +3,7 @@ from requests import Response, Session
 from requests.exceptions import HTTPError
 from time import sleep
 
-from utilities import guess_extension
+from utilities import clean_file_name, guess_extension
 
 LIMITLESS_TCG_URL_TEMPLATE = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/{set_id}/{set_id}_{card_no}_R_EN_LG.png'
 
@@ -129,7 +129,7 @@ def fetch_card(
     extension = guess_extension(card_art)
 
     for counter in range(quantity):
-        image_path = path.join(front_img_dir, f'{str(index)}{card_name}{str(counter + 1)}{extension}')
+        image_path = path.join(front_img_dir, f'{str(index)}{clean_file_name(card_name)}{str(counter + 1)}{extension}')
 
         with open(image_path, 'wb') as f:
             f.write(card_art)

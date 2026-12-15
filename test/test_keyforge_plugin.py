@@ -13,7 +13,6 @@ from plugins.keyforge import archonarcana, deck_formats, mastervault
 from plugins.keyforge.archonarcana import (API_URL, entry_to_title,
                                            get_handle_card, normalize_title,
                                            query_page_image,
-                                           remove_nonalphanumeric,
                                            request_archonarcana, resolve_card,
                                            translate_special_characters)
 from plugins.keyforge.deck_formats import (DeckFormat, parse_archon_arcana,
@@ -103,14 +102,6 @@ class TestEntryToTitle:
 
     def test_url_fragment_excluded(self):
         assert entry_to_title('https://www.archonarcana.com/wiki/Ecto-Charge#Card') == 'Ecto-Charge'
-
-
-class TestRemoveNonalphanumeric:
-    """Test the filename sanitizer."""
-
-    def test_removes_spaces_and_punctuation(self):
-        assert remove_nonalphanumeric('Reassembly Required') == 'ReassemblyRequired'
-        assert remove_nonalphanumeric('Shae \u201cCloudkicker\u201d') == 'ShaeCloudkicker'
 
 
 # --- Unit Tests for MediaWiki API Page/Image Lookup ---

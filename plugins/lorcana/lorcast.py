@@ -7,6 +7,8 @@ from typing import Optional
 
 from PIL import Image
 
+from utilities import clean_file_name
+
 session = requests.Session()
 
 _promo_set_codes_cache: Optional[list] = None
@@ -58,9 +60,6 @@ def format_lorcast_query(name: str, variant: Optional[str]) -> str:
 
     return query
 
-def remove_nonalphanumeric(s: str) -> str:
-    return re.sub(r'[^\w]', '', s)
-
 def fetch_card(
     index: int,
     quantity: int,
@@ -68,8 +67,8 @@ def fetch_card(
     variant: Optional[str],
     front_img_dir: str,
 ):
-    # Filter out symbols from card names
-    clean_card_name = remove_nonalphanumeric(name)
+    # Remove the characters that file names cannot contain
+    clean_card_name = clean_file_name(name)
     card_query = format_lorcast_query(name, variant)
 
     card_info_query = f'https://api.lorcast.com/v0/cards/search?q={card_query}'
