@@ -26,8 +26,16 @@ def cli(deck_path: str, format: DeckFormat):
 
     cards = parse_deck(deck_path, format)
 
+    error_lines = []
     for passcode, quantity in cards.items():
-        fetch_card_art(passcode, quantity, front_directory)
+        try:
+            fetch_card_art(passcode, quantity, front_directory)
+        except Exception as error:
+            print(f'Error: {passcode}: {error}')
+            error_lines.append((passcode, str(error)))
+
+    if error_lines:
+        print(f'Errors: {error_lines}')
 
 if __name__ == '__main__':
     configure_console_encoding()
