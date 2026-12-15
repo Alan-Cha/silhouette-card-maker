@@ -50,7 +50,7 @@ Japanese Deck Log URLs are also supported. Note that the same deck code refers t
 https://decklog.bushiroad.com/view/1HF6L
 ```
 
-Japanese card names have no Latin characters, so image filenames use the card number instead (for example, `1V-SS100291.png`).
+Image filenames keep the card name, including Japanese text (for example, `1妖魔忍竜・黄昏 ハンゾウ1.png`). Only the characters that Windows does not allow in filenames (`< > : " / \ | ? *`) are removed.
 
 You can also use a Bushiroad Deck Log URL directly in the command line.
 

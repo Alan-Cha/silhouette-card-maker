@@ -84,6 +84,16 @@ def guess_extension(data: bytes, default: str = '.png') -> str:
     kind = filetype.guess(data)
     return f'.{kind.extension}' if kind else default
 
+# Windows does not accept these characters in a file name. macOS and Linux do not accept '/'.
+INVALID_FILE_NAME_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+def clean_file_name(name: str) -> str:
+    """Remove the characters that a file name cannot contain on Windows, macOS, or Linux.
+
+    All other characters stay, including accents, Japanese text, spaces, and punctuation.
+    """
+    return INVALID_FILE_NAME_CHARACTERS.sub('', name)
+
 # Approximately 1.25mm of bleed assuming 300 PPI: ceil(1.25mm * 1in/25.4mm * 300ppi)
 MINIMUM_BLEED = 15
 

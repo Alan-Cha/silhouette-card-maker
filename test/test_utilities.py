@@ -31,6 +31,7 @@ from utilities import (
     extra_layout_paths,
     find_extra_layout_owner,
     EXTRA_LAYOUTS_ENV,
+    clean_file_name,
 )
 from enums import Orientation
 
@@ -261,6 +262,40 @@ class TestCheckPathsSubset:
         # stem of 'subdir/card1.png' is 'card1'
         result = check_paths_subset(subset, mainset)
         assert result == set()
+
+
+class TestCleanFileName:
+    """Tests for clean_file_name() function."""
+
+    @pytest.mark.parametrize("name", [
+        "Sealed Blaze of Arbitration, Bavsargra Aksayya",
+        "Lim-Dûl's Vault",
+        "妖魔忍竜・黄昏 ハンゾウ",
+        "“浮かび上がる真相”桜羽エマ",
+        "ゴジラ(2023)",
+        "Card [Foil] #1 & More!",
+    ])
+    def test_keeps_valid_characters(self, name):
+        """Accents, Japanese text, spaces, and punctuation should stay."""
+        assert clean_file_name(name) == name
+
+    @pytest.mark.parametrize("name,expected", [
+        ("Type: Null", "Type Null"),
+        ("V-SS10/029", "V-SS10029"),
+        ('A<b>c:d"e/f\\g|h?i*j', "Abcdefghij"),
+        ("Tab\there\nnewline", "Tabherenewline"),
+    ])
+    def test_removes_invalid_characters(self, name, expected):
+        """Characters that Windows, macOS, or Linux do not accept should be removed."""
+        assert clean_file_name(name) == expected
+
+    def test_cleaned_names_can_be_saved(self):
+        """Every cleaned name should be a valid file name on this system."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            name = clean_file_name('妖魔忍竜 "Lim-Dûl\'s" <Vault>: 1/2?*|\\')
+            with open(os.path.join(tmpdir, f'{name}.png'), 'wb'):
+                pass
+            assert os.listdir(tmpdir) == [f'{name}.png']
 
 
 class TestResolveImageWithAnyExtension:
