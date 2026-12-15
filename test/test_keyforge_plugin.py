@@ -109,7 +109,7 @@ class TestEntryToTitle:
 class TestQueryPageImage:
     """Test resolving a title to (canonical title, image URL) via the MediaWiki API."""
 
-    def _fake_response(self, data: dict):
+    def fake_response(self, data: dict):
         response = MagicMock()
         response.json.return_value = data
         return response
@@ -126,7 +126,7 @@ class TestQueryPageImage:
                 ]
             }
         }
-        with patch.object(archonarcana, 'request_archonarcana', return_value=self._fake_response(data)):
+        with patch.object(archonarcana, 'request_archonarcana', return_value=self.fake_response(data)):
             assert query_page_image('Ecto-Charge') == ('Ecto-Charge', 'https://example.com/939-070.png')
 
     def test_returns_canonical_title_after_redirect(self):
@@ -144,7 +144,7 @@ class TestQueryPageImage:
                 ]
             }
         }
-        with patch.object(archonarcana, 'request_archonarcana', return_value=self._fake_response(data)):
+        with patch.object(archonarcana, 'request_archonarcana', return_value=self.fake_response(data)):
             assert query_page_image('Ecto Charge') == ('Ecto-Charge', 'https://example.com/939-070.png')
 
     def test_returns_title_with_none_image_when_page_has_no_image(self):
@@ -153,7 +153,7 @@ class TestQueryPageImage:
                 'pages': [{'pageid': 123, 'title': 'Some Page'}]
             }
         }
-        with patch.object(archonarcana, 'request_archonarcana', return_value=self._fake_response(data)):
+        with patch.object(archonarcana, 'request_archonarcana', return_value=self.fake_response(data)):
             assert query_page_image('Some Page') == ('Some Page', None)
 
     def test_returns_none_for_missing_page(self):
@@ -162,12 +162,12 @@ class TestQueryPageImage:
                 'pages': [{'title': 'Not A Real Card', 'missing': True}]
             }
         }
-        with patch.object(archonarcana, 'request_archonarcana', return_value=self._fake_response(data)):
+        with patch.object(archonarcana, 'request_archonarcana', return_value=self.fake_response(data)):
             assert query_page_image('Not A Real Card') is None
 
     def test_returns_none_for_empty_pages_array(self):
         data = {'query': {'pages': []}}
-        with patch.object(archonarcana, 'request_archonarcana', return_value=self._fake_response(data)):
+        with patch.object(archonarcana, 'request_archonarcana', return_value=self.fake_response(data)):
             assert query_page_image('Anything') is None
 
 
@@ -238,7 +238,7 @@ class TestMasterVaultDeckId:
 class TestGetDeckCardCountsDefensive:
     """Test get_deck_card_counts against malformed/incomplete API data."""
 
-    def _fake_response(self, data: dict):
+    def fake_response(self, data: dict):
         response = MagicMock()
         response.json.return_value = data
         return response
@@ -250,7 +250,7 @@ class TestGetDeckCardCountsDefensive:
             '_linked': {'cards': [{'id': 'card-1'}]},
             'data': {'_links': {'cards': ['card-1']}},
         }
-        with patch.object(mastervault, 'request_mastervault', return_value=self._fake_response(data)):
+        with patch.object(mastervault, 'request_mastervault', return_value=self.fake_response(data)):
             cards = mastervault.get_deck_card_counts('deck-1')
 
         assert cards == [('card-1', 1)]
@@ -261,7 +261,7 @@ class TestGetDeckCardCountsDefensive:
             '_linked': {'cards': [{'card_title': 'Ecto-Charge'}]},
             'data': {'_links': {'cards': ['card-1']}},
         }
-        with patch.object(mastervault, 'request_mastervault', return_value=self._fake_response(data)):
+        with patch.object(mastervault, 'request_mastervault', return_value=self.fake_response(data)):
             cards = mastervault.get_deck_card_counts('deck-1')
 
         assert cards == []
@@ -271,7 +271,7 @@ class TestGetDeckCardCountsDefensive:
             '_linked': {'cards': [{'id': 'card-1', 'card_title': 'Titre', 'card_title_en': 'Title'}]},
             'data': {'_links': {'cards': ['card-1']}},
         }
-        with patch.object(mastervault, 'request_mastervault', return_value=self._fake_response(data)):
+        with patch.object(mastervault, 'request_mastervault', return_value=self.fake_response(data)):
             cards = mastervault.get_deck_card_counts('deck-1')
 
         assert cards == [('Title', 1)]

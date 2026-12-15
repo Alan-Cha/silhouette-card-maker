@@ -294,8 +294,7 @@ def load_layout_config() -> LayoutConfig:
 # BORDERLESS_EXPANSION_MM: how much to add to each paper dimension in Silhouette Studio
 #   so that the 10mm studio inset becomes BORDERLESS_INSET_MM on the real sheet.
 #   Formula: each side gains (MIN_REG_INSET_MM - BORDERLESS_INSET_MM), times 2 for both sides.
-_layout_config = load_layout_config()
-BORDERLESS_INSET_MM = size_convert.size_to_mm(_layout_config.defaults.registration.borderless.inset)
+BORDERLESS_INSET_MM = size_convert.size_to_mm(load_layout_config().defaults.registration.borderless.inset)
 BORDERLESS_EXPANSION_MM = (page_manager.MIN_REG_INSET_MM - BORDERLESS_INSET_MM) * 2
 
 
