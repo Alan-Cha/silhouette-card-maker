@@ -69,8 +69,11 @@ class TestBushiroadURLFormat:
 
     def test_resolve_image_url_jp_hosts(self):
         """Test that Japanese Deck Log decks use the Japanese image hosts."""
-        assert resolve_image_url(GameTitle.CARDFIGHT_VANGUARD, "V-SS10/vss10_029.png", "decklog") ==             "https://cf-vanguard.com/wordpress/wp-content/images/cardlist/V-SS10/vss10_029.png"
-        assert resolve_image_url(GameTitle.WEISS_SCHWARZ, "a/anm_w138/anm_w138_001.png", "decklog") ==             "https://ws-tcg.com/wordpress/wp-content/images/cardlist/a/anm_w138/anm_w138_001.png"
+        url = resolve_image_url(GameTitle.CARDFIGHT_VANGUARD, "V-SS10/vss10_029.png", "decklog")
+        assert url == "https://cf-vanguard.com/wordpress/wp-content/images/cardlist/V-SS10/vss10_029.png"
+
+        url = resolve_image_url(GameTitle.WEISS_SCHWARZ, "a/anm_w138/anm_w138_001.png", "decklog")
+        assert url == "https://ws-tcg.com/wordpress/wp-content/images/cardlist/a/anm_w138/anm_w138_001.png"
 
 
 def _mock_deck_response(game_title_id, img="SET/card.png"):
@@ -86,7 +89,8 @@ class TestBushiroadHostSelection:
     """Test that the Deck Log host is taken from the URL."""
 
     @patch("plugins.bushiroad.bushiroad.request_bushiroad")
-    def test_bare_code_defaults_to_en(self, mock_request):
+    def test_fetch_decklist_defaults_to_en(self, mock_request):
+        """fetch_decklist() uses the English Deck Log when no host is given."""
         mock_request.return_value = _mock_deck_response(1)
         game_title, _ = fetch_decklist("1HF6L")
         mock_request.assert_called_once_with(
