@@ -211,14 +211,23 @@ class TestDekFormat:
             (3, "Pyroblast", "", "", 2),
         ]
 
-    def test_parse_dek_skips_entries_without_name(self):
-        """Cards elements missing a Name are skipped rather than fetched."""
-        deck_text = '<Deck><Cards CatID="1" Quantity="1" Sideboard="false" /><Cards Quantity="3" Name="Island" /></Deck>'
+    def test_parse_dek_reports_entries_missing_name_or_quantity(self, capsys):
+        """Cards elements missing a Name or Quantity are not fetched and appear in the error summary."""
+        deck_text = (
+            '<Deck>'
+            '<Cards CatID="1" Quantity="1" Sideboard="false" />'
+            '<Cards CatID="2" Name="Mountain" />'
+            '<Cards Quantity="3" Name="Island" />'
+            '</Deck>'
+        )
         handle_card = MagicMock()
 
         parse_dek(deck_text, handle_card)
 
         handle_card.assert_called_once_with(1, "Island", "", "", 3)
+        errors_line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith('Errors:'))
+        assert 'CatID="1"' in errors_line
+        assert 'Name="Mountain"' in errors_line
 
     def test_parse_dek_malformed_xml_raises(self):
         """Malformed XML is reported as an error instead of being swallowed."""
