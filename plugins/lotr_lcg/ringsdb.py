@@ -81,12 +81,6 @@ def fetch_fellowship_decks(fellowship_id: str) -> tuple[str, list[dict]]:
     return fellowship_name, decks
 
 
-def sanitize_identifier(value: str) -> str:
-    safe_value = sub(r"[^A-Za-z0-9_-]+", "_", value)
-    collapsed = sub(r"_+", "_", safe_value).strip("_")
-    return collapsed or "item"
-
-
 def build_image_url(image_path: str | None) -> str | None:
     if not image_path:
         return None
@@ -224,7 +218,7 @@ def fetch_card(
 
     extension = Path(image_url).suffix or ".png"
     sanitized_name = clean_file_name(name)
-    sanitized_code = sanitize_identifier(card_code)
+    sanitized_code = clean_file_name(card_code)
 
     fetch_card_art(
         index,
