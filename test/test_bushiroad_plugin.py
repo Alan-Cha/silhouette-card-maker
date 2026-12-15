@@ -6,7 +6,9 @@ import os
 import shutil
 import tempfile
 import pytest
+from io import BytesIO
 from unittest.mock import MagicMock, patch
+from PIL import Image
 
 from plugins.bushiroad.bushiroad import request_bushiroad, GameTitle, resolve_image_url, get_handle_card, fetch_decklist
 from plugins.bushiroad.deck_formats import DeckFormat, parse_deck
@@ -133,13 +135,14 @@ class TestBushiroadHostSelection:
         mock_request.assert_not_called()
         handle_card.assert_not_called()
 
-    @pytest.mark.parametrize("name,file_name", [
-        ("妖魔忍竜・黄昏 ハンゾウ", "V-SS10/029"),
-        ("Sealed Blaze of Arbitration", "Sealed Blaze of Arbitration"),
+    @pytest.mark.parametrize("name", [
+        "妖魔忍竜・黄昏 ハンゾウ",
+        "ゴジラ(2023)",
+        "Sealed Blaze of Arbitration",
     ])
     @patch("plugins.bushiroad.bushiroad.request_bushiroad")
-    def test_jp_name_uses_card_number(self, mock_request, name, file_name):
-        """Names without Latin characters fall back to the card number for filenames."""
+    def test_card_name_is_passed_unchanged(self, mock_request, name):
+        """Every card uses its own name, in every language."""
         response = MagicMock()
         response.json.return_value = {
             "game_title_id": 1,
@@ -148,7 +151,23 @@ class TestBushiroadHostSelection:
         mock_request.return_value = response
         handle_card = MagicMock()
         parse_deck("https://decklog.bushiroad.com/view/1HF6L", DeckFormat.BUSHIROAD_URL, handle_card)
-        assert handle_card.call_args[0][1] == file_name
+        assert handle_card.call_args[0][1] == name
+
+    @pytest.mark.parametrize("name,file_name", [
+        ("妖魔忍竜・黄昏 ハンゾウ", "1妖魔忍竜・黄昏 ハンゾウ1.png"),
+        ("“浮かび上がる真相”桜羽エマ", "1“浮かび上がる真相”桜羽エマ1.png"),
+        ("Sealed Blaze of Arbitration, Bavsargra Aksayya", "1Sealed Blaze of Arbitration, Bavsargra Aksayya1.png"),
+        ("Who: What?", "1Who What1.png"),
+    ])
+    @patch("plugins.bushiroad.bushiroad.request_bushiroad")
+    def test_image_file_keeps_card_name(self, mock_request, name, file_name):
+        """Image file names keep the card name and lose only characters that file names cannot contain."""
+        image = BytesIO()
+        Image.new("RGB", (10, 14)).save(image, format="PNG")
+        mock_request.return_value = MagicMock(content=image.getvalue())
+        with tempfile.TemporaryDirectory() as front_dir, tempfile.TemporaryDirectory() as back_dir:
+            get_handle_card(front_dir, back_dir)(1, name, "https://example.com/card.png", "", 1)
+            assert os.listdir(front_dir) == [file_name]
 
 
 # --- Integration Tests ---

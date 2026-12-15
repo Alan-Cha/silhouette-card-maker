@@ -3,9 +3,9 @@ from io import BytesIO
 from requests import Response, Session
 from time import sleep
 from PIL import Image
-from re import sub
-from unicodedata import normalize, category
 from enum import Enum
+
+from utilities import clean_file_name
 
 # Deck Log host: 'decklog-en' (English) or 'decklog' (Japanese).
 # The same deck code refers to different decks on each host.
@@ -110,7 +110,7 @@ def fetch_card(
     front_img_dir: str,
     back_img_dir: str
 ):
-    sanitized_name = sub(r'[^A-Za-z0-9 \-]+', '', ''.join(c for c in normalize('NFD', name) if category(c) != 'Mn'))
+    sanitized_name = clean_file_name(name)
 
     if front_url:
         front_img = prepare_card_image(request_bushiroad(front_url).content)
