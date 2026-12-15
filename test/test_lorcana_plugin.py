@@ -8,7 +8,7 @@ import tempfile
 import pytest
 
 from plugins.lorcana.deck_formats import CardVariant, DeckFormat, parse_deck, parse_dreamborn_list
-from plugins.lorcana.lorcast import request_lorcast, get_handle_card, format_lorcast_query, remove_nonalphanumeric
+from plugins.lorcana.lorcast import request_lorcast, get_handle_card, format_lorcast_query
 
 
 # --- Unit Tests for Deck Format Parsing ---
@@ -206,12 +206,6 @@ class TestDreambornFormat:
 
 class TestUtilityFunctions:
     """Test utility functions."""
-
-    def test_remove_nonalphanumeric(self):
-        """Test removing non-alphanumeric characters."""
-        assert remove_nonalphanumeric("Elsa, Spirit of Winter") == "ElsaSpiritofWinter"
-        assert remove_nonalphanumeric("Anna - True-Hearted") == "AnnaTrueHearted"
-        assert remove_nonalphanumeric("Magic Broom") == "MagicBroom"
 
     def test_format_lorcast_query(self):
         """Test Lorcast query formatting."""

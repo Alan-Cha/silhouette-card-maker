@@ -513,7 +513,7 @@ class TestExampleDecklistsFromDocumentation:
         assert any("owyn" in f or "Eowyn" in f for f in files), "Éowyn should be in decklist #337"
 
         # Verify some documented player cards are present
-        assert any("Gondorian_Spearman" in f for f in files), "Gondorian Spearman should be in decklist #337"
+        assert any("Gondorian Spearman" in f for f in files), "Gondorian Spearman should be in decklist #337"
         assert any("Gandalf" in f for f in files), "Gandalf should be in decklist #337"
 
         # Verify total card count matches documented structure
@@ -580,7 +580,7 @@ class TestExampleDecklistsFromDocumentation:
 
         # Verify some documented encounter cards
         front_files_str = " ".join(front_files)
-        assert any("Forest_Spider" in f or "forest_spider" in f.lower() for f in front_files), \
+        assert any("Forest Spider" in f for f in front_files), \
             "Forest Spider should be in scenario #1"
 
     def test_scenario_mode_variations(self, temp_dirs):

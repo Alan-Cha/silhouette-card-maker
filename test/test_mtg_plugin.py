@@ -1605,7 +1605,7 @@ class TestMPCFillFetcher:
         with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=PNG_BYTES):
             fetcher.download()
 
-        assert sorted(p.name for p in front.iterdir()) == ['1IslandDFT.png', '2IslandDFT.png']
+        assert sorted(p.name for p in front.iterdir()) == ['1Island [DFT].png', '2Island [DFT].png']
 
     def test_back_image_uses_front_name(self, dirs):
         """create_pdf.py matches double-sided backs by the front's filename."""
@@ -1616,8 +1616,8 @@ class TestMPCFillFetcher:
         with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=PNG_BYTES):
             fetcher.download()
 
-        assert [p.name for p in front.iterdir()] == ['1AlrundGodoftheCosmos.png']
-        assert [p.name for p in double_sided.iterdir()] == ['1AlrundGodoftheCosmos.png']
+        assert [p.name for p in front.iterdir()] == ['1Alrund, God of the Cosmos.png']
+        assert [p.name for p in double_sided.iterdir()] == ['1Alrund, God of the Cosmos.png']
 
     def test_one_failed_card_does_not_abort_the_rest(self, dirs, capsys):
         front, _ = dirs
@@ -1633,7 +1633,7 @@ class TestMPCFillFetcher:
         with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=fake_request):
             fetcher.download()
 
-        assert [p.name for p in front.iterdir()] == ['1SolRing.png']
+        assert [p.name for p in front.iterdir()] == ['1Sol Ring.png']
         output = capsys.readouterr().out
         assert 'slot 2 (Mana Crypt)' in output
         assert '500 Server Error' in output
@@ -1674,7 +1674,7 @@ class TestMPCFillFetcher:
             with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=fake_request):
                 fetcher.download()
 
-        assert [p.name for p in front.iterdir()] == ['1PortaltoPhyrexia.png']
+        assert [p.name for p in front.iterdir()] == ['1Portal to Phyrexia.png']
 
     def test_retries_an_empty_response(self, dirs):
         """An empty body is treated as a transient failure, not a real image."""
@@ -1686,7 +1686,7 @@ class TestMPCFillFetcher:
             with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=[b'', PNG_BYTES]):
                 fetcher.download()
 
-        assert [p.name for p in front.iterdir()] == ['1SolRing.png']
+        assert [p.name for p in front.iterdir()] == ['1Sol Ring.png']
 
     def test_gives_up_after_max_attempts(self, dirs, capsys):
         front, _ = dirs

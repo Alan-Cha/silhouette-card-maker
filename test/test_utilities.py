@@ -445,6 +445,17 @@ class TestResolveImageWithAnyExtension:
             result = resolve_image_with_any_extension(query_path)
             assert result == img_path
 
+    def test_finds_different_extension_with_brackets_in_name(self):
+        """Should treat [ and ] in a card name as text, not as a glob pattern."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            img = Image.new('RGB', (100, 100), color='red')
+            img_path = os.path.join(tmpdir, '1Card [Foil]1.jpg')
+            img.save(img_path, 'JPEG')
+
+            query_path = os.path.join(tmpdir, '1Card [Foil]1.png')
+            result = resolve_image_with_any_extension(query_path)
+            assert result == img_path
+
     def test_missing_file_raises(self):
         """Should raise FileNotFoundError if no match found."""
         with tempfile.TemporaryDirectory() as tmpdir:
