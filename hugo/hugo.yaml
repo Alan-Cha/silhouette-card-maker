@@ -1,4 +1,4 @@
-languageCode: en-us
+locale: en-us
 params:
   page:
     width: wide
