@@ -13,9 +13,7 @@ weight: 10
   {{< card link="https://amzn.to/4jeHsrI" title="Printer cable" image="/images/supplies/printer-cable.jpg" >}}
 {{< /cards >}}
 
-You'll also need a printer and a computer.
-
-I recommend the [Cameo 5 Alpha](https://www.silhouetteamerica.com/silhouette-cameo-5-alpha?affiliate_code=uKx6VtFWmI&referring_service=link) ([Amazon alternative](https://amzn.to/3K7NJtF)) because it's the latest and greatest from Silhouette. I use the Cameo 5 which is similar to and has been replaced by the Cameo 5 Alpha. However, if the cost is too prohibitive, you can consider the Cameo 4. The [Cameo 4 Plus]( https://www.silhouetteamerica.com/cameo-plus?affiliate_code=uKx6VtFWmI&referring_service=link) is still available and it's cheaper than the Cameo 5 but also larger. Another option is the [Portrait 4](https://www.silhouetteamerica.com/portrait-4?affiliate_code=uKx6VtFWmI&referring_service=link), which is compact (only supporting letter and A4 size material) but lacks a dual tool carriage. Regardless of the machine, I recommend purchasing the machine only and avoiding bundles as they're not relevant to card cutting.
+I recommend the [Cameo 5 Alpha](https://www.silhouetteamerica.com/silhouette-cameo-5-alpha?affiliate_code=uKx6VtFWmI&referring_service=link) ([Amazon alternative](https://amzn.to/3K7NJtF)) because it's the latest and greatest from Silhouette. I use the Cameo 5 which is similar to and has been replaced by the Cameo 5 Alpha. However, if the cost is too prohibitive, you can consider the Cameo 4. The [Cameo 4 Plus]( https://www.silhouetteamerica.com/cameo-plus?affiliate_code=uKx6VtFWmI&referring_service=link) is still available and it's cheaper than the Cameo 5 but also larger. Another option is the [Portrait 4](https://www.silhouetteamerica.com/portrait-4?affiliate_code=uKx6VtFWmI&referring_service=link), which is compact (only supporting letter and A4 size material) but lacks a dual tool carriage. Regardless of the machine, I recommend purchasing the machine only and avoiding bundles as they're not relevant to card cutting. Some Silhouette machines have Bluetooth connectivity, but it is known to be spotty. I highly recommend picking up a [printer cable](https://amzn.to/4jeHsrI), even if as a back up.
 
 I recommend [this laminator](https://www.amazon.com/dp/B0F6N8TXFK?ref=t_ac_view_request_product_image&campaignId=amzn1.campaign.ET52GHJDS39S&linkCode=tr1&tag=alansmarke01f-20&linkId=amzn1.campaign.ET52GHJDS39S_1777295175439) for a few reasons. First, it's not particularly expensive compared to others. Second, most laminators support only one or two hot settings (3 and 5 mil). This is the only reasonably priced laminator I've found with 4 hot settings: 3, 4, 5, and 6 mil. Because laminators are built for printer paper and not card stock, it's helpful to have these additional settings to ensure lamination quality. Lastly, this laminator is wide, which makes it easy to feed sheets and finish cards.
 
@@ -25,8 +23,6 @@ However, if you'd still like some printer advice, I can give some pointers. You'
 
 As for some suggestions, the EcoTank line of printers are popular among proxy makers as they can provide great results while also being affordable. For a budget option, consider the [ET-2850](https://amzn.to/4kk7tGx), which supports duplex printing and uses pigment-based black ink, which provides better contrast than dye based. Above that, consider the [ET-3850](https://amzn.to/3SZwXOb), which has the previous features and an auto document feeder (ADF), making it a great office printer. At the high end, consider the [ET-8500](https://amzn.to/3G2eu0w) and the [ET-8550](https://amzn.to/444jQBH), which support duplex printing and utilize 6 inks (including black pigment, black dye, and grey dye) making them the best photo printers. The main difference between the ET-8500 and the ET-8550 is that the latter supports wide format printing, which enables you to use larger paper sizes like tabloid and A3 size and cut more cards before changing mats.
 
-Some Silhouette machines have Bluetooth connectivity, but it is known to be spotty. I highly recommend picking up a [printer cable](https://amzn.to/4jeHsrI), even if as a back up.
-
 ## Materials
 
 {{< cards cols="3" >}}
@@ -34,8 +30,6 @@ Some Silhouette machines have Bluetooth connectivity, but it is known to be spot
   {{< card link="https://amzn.to/3E5yE8M" title="Lamination pouches" image="/images/supplies/lamination-pouches.jpg" >}}
   {{< card link="https://amzn.to/4a9LVZX" title="Sticky notes" image="/images/supplies/sticky-notes.jpg" >}}
 {{< /cards >}}
-
-You'll also need printer ink.
 
 Use [glossy card stock](https://amzn.to/4my5LlX) for better lamination clarity.
 
