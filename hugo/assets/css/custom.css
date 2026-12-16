@@ -3,3 +3,30 @@
 :root {
   --hextra-max-content-width: 100%;
 }
+
+/* Product photos in the supply list cards: give every card the same image
+   height, show the whole photo, and keep the white background the photos
+   were taken on, in both light and dark mode. */
+.hextra-card-image[src*="/images/supplies/"] {
+  height: 12rem;
+  object-fit: contain;
+  background-color: #fff;
+  padding: 0.75rem;
+}
+
+/* Coupon codes in card subtitles: a bold chip in the theme's primary color.
+   It stays on one line, so the label wraps before the code. */
+.hextra-card-subtitle code {
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0.1em 0.45em;
+  border: 0;
+  border-radius: 0.375rem;
+  color: hsl(var(--primary-hue) var(--primary-saturation) 38%);
+  background-color: hsl(var(--primary-hue) var(--primary-saturation) 50% / 0.12);
+}
+
+html.dark .hextra-card-subtitle code {
+  color: hsl(var(--primary-hue) var(--primary-saturation) 72%);
+  background-color: hsl(var(--primary-hue) var(--primary-saturation) 50% / 0.22);
+}
