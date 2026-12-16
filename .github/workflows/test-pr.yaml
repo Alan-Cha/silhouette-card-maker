@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+# Every job only checks out and reads the repository.
+permissions:
+  contents: read
+
 jobs:
   test-core:
     runs-on: ubuntu-latest
@@ -70,6 +74,14 @@ jobs:
             fi
           done <<< "$CHANGED"
 
+          # Every plugin imports utilities.py, which imports page_manager.py,
+          # size_convert.py and enums.py. A change to one of those modules or
+          # to requirements.txt can break any plugin, so it runs every plugin's
+          # tests and the fetch smoke test.
+          if grep -qx -E 'requirements\.txt|utilities\.py|page_manager\.py|size_convert\.py|enums\.py' <<< "$CHANGED"; then
+            TEST_FILES=(test/test_*_plugin.py test/test_plugin_fetch_smoke.py)
+          fi
+
           if [[ ${#TEST_FILES[@]} -gt 0 ]]; then
             echo "test_files=${TEST_FILES[*]}" >> "$GITHUB_OUTPUT"
             echo "has_tests=true" >> "$GITHUB_OUTPUT"
@@ -104,3 +116,21 @@ jobs:
 
       - name: Run changed plugin tests
         run: pytest -v -m "not integration and not slow" ${{ needs.detect-plugin-changes.outputs.test_files }}
+
+  # Branch protection requires this job instead of test-plugins. test-plugins
+  # is skipped when no plugin tests apply, and its per-version checks exist
+  # only when it runs, so requiring them would block every other PR.
+  test-plugins-result:
+    needs: [detect-plugin-changes, test-plugins]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check plugin test results
+        env:
+          DETECT_RESULT: ${{ needs.detect-plugin-changes.result }}
+          TEST_RESULT: ${{ needs.test-plugins.result }}
+        run: |
+          echo "detect-plugin-changes: $DETECT_RESULT, test-plugins: $TEST_RESULT"
+          [[ "$DETECT_RESULT" == "success" ]]
+          [[ "$TEST_RESULT" == "success" || "$TEST_RESULT" == "skipped" ]]
