@@ -265,7 +265,7 @@ Align the sheet to the grid using the edges of the paper, not the edges of the l
 
 ![Notice the black square](/images/sheet_placement2.jpg)
 
-Use a Post-It note to **cover the bottom left card**.
+Use a sticky note to **cover the bottom left card**.
 
 Because the card is so close to the bottom left L registration mark, the machine can get the two confused. Covering the card will reduce registration issues.
 
@@ -295,7 +295,7 @@ Put your [cutting settings](#cutting-settings) into Silhouette Studio.
 
 ![Cutting settings](/images/cutting_template_settings.png)
 
-Click "Send" to start the cutting job. Remove the Post-It note after registration but before cutting.
+Click "Send" to start the cutting job. Remove the sticky note after registration but before cutting.
 
 ![Starting job](/images/starting_job.jpg)
 
