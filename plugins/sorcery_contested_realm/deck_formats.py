@@ -1,8 +1,10 @@
-from enum import Enum
-from typing import Callable, Tuple
-from re import compile
 import os
+from enum import Enum
+from re import compile
+from typing import Callable, Tuple
+
 from plugins.sorcery_contested_realm.curiosa import get_curiosa_decklist
+from utilities import read_decklist
 
 card_data_tuple = Tuple[str, int, str] # Name, Quantity, Image URL
 
@@ -34,7 +36,7 @@ def parse_curiosa(deck_text: str, handle_card: Callable) -> None:
     SHARE_URL_PATTERN = compile(r'https://(?:www\.)?(?:curiosa\.io|sorcerytcg\.com)/decks/(\w+)')
 
     if os.path.isfile(deck_text):
-        deck_text = open(deck_text, "r").read()
+        deck_text = read_decklist(deck_text)
 
     for line in deck_text.strip().split('\n'):
         line = line.strip()

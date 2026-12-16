@@ -23,12 +23,12 @@ import time
 from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from glob import glob, escape as glob_escape
+from glob import escape as glob_escape
+from glob import glob
 
 import requests
 
-from .common import remove_nonalphanumeric
-from utilities import guess_extension
+from utilities import clean_file_name, guess_extension
 
 session = requests.Session()
 
@@ -115,7 +115,7 @@ class MPCFillFetcher:
 
         Back images use the FRONT name so create_pdf.py can match them.
         """
-        stem = f'{slot}{remove_nonalphanumeric(front_name)}'
+        stem = f'{slot}{clean_file_name(front_name)}'
 
         self.add_target(front_id, self.front_img_dir, stem, f'slot {slot} ({front_name})')
 

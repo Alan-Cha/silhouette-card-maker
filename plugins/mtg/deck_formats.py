@@ -3,19 +3,16 @@ import io
 import json
 import os
 import re
-
 from enum import Enum
 from typing import Callable, Tuple
 from xml.etree import ElementTree as ET
-
-from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
 
 import cloudscraper
 import mtg_parser
 import requests
 
-from plugins.mtg.common import remove_nonalphanumeric
-from utilities import guess_extension
+from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
+from utilities import clean_file_name, guess_extension
 
 card_data_tuple = Tuple[str, str, int, int]
 
@@ -264,7 +261,7 @@ def parse_scryfall_json(deck_text, handle_card: Callable, front_img_dir: str = '
 
             # Scryfall JSON may already include image URIs, so we can fetch directly without an extra Scryfall API call. If not, fall back to handle_card which will query Scryfall by set/collector number or name.
             if image_uris and front_img_dir:
-                clean_name = remove_nonalphanumeric(name)
+                clean_name = clean_file_name(name)
 
                 front_url = image_uris.get("front")
                 if front_url:
@@ -387,7 +384,7 @@ def parse_cubecobra_csv(deck_text, handle_card: Callable, front_img_dir: str, do
             if image_url:
                 # Fetch image directly from URL
                 print(f'Fetching image from URL: {image_url}')
-                clean_name = remove_nonalphanumeric(name)
+                clean_name = clean_file_name(name)
                 response = requests.get(image_url, headers={'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'})
                 response.raise_for_status()
                 ext = guess_extension(response.content)

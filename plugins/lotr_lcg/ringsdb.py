@@ -5,12 +5,12 @@ from os import path
 from pathlib import Path
 from re import compile, sub
 from time import sleep
-from unicodedata import category, normalize
 
 from PIL import Image, ImageOps
 from requests import Response, Session
 
 from plugins.lotr_lcg.card_entry import CardEntry
+from utilities import clean_file_name
 
 session = Session()
 
@@ -79,21 +79,6 @@ def fetch_fellowship_decks(fellowship_id: str) -> tuple[str, list[dict]]:
 
     decks = [json.loads(match.group(1)) for match in FELLOWSHIP_DECK_PATTERN.finditer(html)]
     return fellowship_name, decks
-
-
-def sanitize_card_name(name: str) -> str:
-    ascii_name = "".join(
-        char for char in normalize("NFD", name) if category(char) != "Mn"
-    )
-    safe_name = sub(r"[^A-Za-z0-9 _-]+", "", ascii_name)
-    collapsed = sub(r"\s+", "_", safe_name).strip("_")
-    return collapsed or "card"
-
-
-def sanitize_identifier(value: str) -> str:
-    safe_value = sub(r"[^A-Za-z0-9_-]+", "_", value)
-    collapsed = sub(r"_+", "_", safe_value).strip("_")
-    return collapsed or "item"
 
 
 def build_image_url(image_path: str | None) -> str | None:
@@ -232,8 +217,8 @@ def fetch_card(
         raise ValueError(f'No image available for card "{card_code}" ({name})')
 
     extension = Path(image_url).suffix or ".png"
-    sanitized_name = sanitize_card_name(name)
-    sanitized_code = sanitize_identifier(card_code)
+    sanitized_name = clean_file_name(name)
+    sanitized_code = clean_file_name(card_code)
 
     fetch_card_art(
         index,

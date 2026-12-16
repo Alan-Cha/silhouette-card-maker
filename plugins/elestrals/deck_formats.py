@@ -1,6 +1,8 @@
 from enum import Enum
 from typing import Callable
-from .elestrals import DECK_ID_URL_TEMPLATE, request_elestrals
+
+from plugins.elestrals.elestrals import DECK_ID_URL_TEMPLATE, request_elestrals
+from utilities import read_decklist
 
 # card_data_tuple = Tuple[str, str, int] # name, image, quantity
 
@@ -33,8 +35,7 @@ from .elestrals import DECK_ID_URL_TEMPLATE, request_elestrals
 
 def parse_elestrals(file_path: str, handle_card: Callable):
     if file_path.endswith(".txt"):
-        with open(file_path, 'r') as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(file_path)
     else:
         deck_text = file_path
 

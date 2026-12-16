@@ -9,7 +9,7 @@ sys.path.insert(0, REPO_ROOT)
 
 from plugins.lorcana.deck_formats import DeckFormat, parse_deck
 from plugins.lorcana.lorcast import get_handle_card
-from utilities import configure_console_encoding, ensure_directory
+from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = os.path.join(REPO_ROOT, 'game', 'front')
 
@@ -26,16 +26,15 @@ def cli(
         print(f'{deck_path} is not a valid file.')
         return
 
-    with open(deck_path, 'r') as deck_file:
-        deck_text = deck_file.read()
+    deck_text = read_decklist(deck_path)
 
-        parse_deck(
-            deck_text,
-            format,
-            get_handle_card(
-                front_directory
-            )
+    parse_deck(
+        deck_text,
+        format,
+        get_handle_card(
+            front_directory
         )
+    )
 
 if __name__ == '__main__':
     configure_console_encoding()

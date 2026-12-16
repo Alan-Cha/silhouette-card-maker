@@ -1,8 +1,5 @@
-import re
 from enum import Enum
 
-def remove_nonalphanumeric(s: str) -> str:
-    return re.sub(r'[^\w]', '', s)
 
 class ScryfallLanguage(Enum):
     ENGLISH            = "en"

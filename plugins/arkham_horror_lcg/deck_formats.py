@@ -5,6 +5,7 @@ from re import compile
 from typing import Callable
 
 from plugins.arkham_horror_lcg.api import fetch_arkhamdb_deck
+from utilities import read_decklist
 
 DECK_URL_PATTERN = compile(r'https?://arkhamdb\.com/(deck|decklist)/view/(\d+)')
 
@@ -51,8 +52,7 @@ def parse_arkhamdb_json(deck_text: str, handle_card: Callable) -> None:
 #   https://arkhamdb.com/decklist/view/12345
 def parse_arkhamdb_url(deck_text: str, handle_card: Callable) -> None:
     if os.path.isfile(deck_text):
-        with open(deck_text, 'r') as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(deck_text)
 
     deck_text = deck_text.strip()
 

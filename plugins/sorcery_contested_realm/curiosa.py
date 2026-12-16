@@ -1,11 +1,10 @@
-from os import path
-from requests import Session
-from time import sleep
 from json import dumps
-import re
+from os import path
+from time import sleep
 
-def remove_nonalphanumeric(s: str) -> str:
-    return re.sub(r'[^\w]', '', s)
+from requests import Session
+
+from utilities import clean_file_name
 
 # Curiosa moved to sorcerytcg.com. curiosa.io now redirects there, and deck IDs are unchanged.
 SORCERY_API_BASE = 'https://sorcerytcg.com/api/trpc/'
@@ -54,7 +53,7 @@ def fetch_card(
     front_img_dir: str,
 ):
     card_art = request_curiosa(image_url).content
-    clean_name = remove_nonalphanumeric(card_name)
+    clean_name = clean_file_name(card_name)
 
     for counter in range(quantity):
         image_path = path.join(front_img_dir, f'{index}{clean_name}{counter + 1}.png')

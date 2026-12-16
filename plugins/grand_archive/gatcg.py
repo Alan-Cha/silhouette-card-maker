@@ -1,7 +1,10 @@
-from re import sub
 from os import path
-from requests import Response, Session
+from re import sub
 from time import sleep
+
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 CARD_URL_TEMPLATE = 'https://api.gatcg.com/cards/{name}'
 CARD_ART_URL_TEMPLATE = 'https://api.gatcg.com/{card_art_suffix}'
@@ -40,7 +43,7 @@ def fetch_card(
         if card_art is not None:
             # Save image based on quantity
             for counter in range(quantity):
-                image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=card_name, quantity_counter=str(counter + 1)))
+                image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=clean_file_name(card_name), quantity_counter=str(counter + 1)))
 
                 with open(image_path, 'wb') as f:
                     f.write(card_art)

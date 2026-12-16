@@ -1,10 +1,11 @@
 from os import path
-from requests import Response, Session
-from time import sleep
 from re import sub
-from unicodedata import normalize, category
+from time import sleep
+from unicodedata import category, normalize
 
-from utilities import guess_extension
+from requests import Response, Session
+
+from utilities import clean_file_name, guess_extension
 
 session = Session()
 
@@ -54,7 +55,7 @@ def fetch_card(
 
     # Save image based on quantity
     for counter in range(quantity):
-        image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=sanitized, quantity_counter=str(counter+1), extension=extension))
+        image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=clean_file_name(name), quantity_counter=str(counter+1), extension=extension))
 
         with open(image_path, 'wb') as f:
             f.write(card_art_bytes)
