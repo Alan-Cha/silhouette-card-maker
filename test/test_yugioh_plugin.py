@@ -5,14 +5,14 @@ Tests deck format parsing and image fetching from ygoprodeck.
 import os
 import shutil
 import tempfile
+
 import pytest
 import requests
 from click.testing import CliRunner
 
 from plugins.yugioh import fetch, ygoprodeck
 from plugins.yugioh.deck_formats import DeckFormat, parse_deck, parse_ydk, parse_ydke
-from plugins.yugioh.ygoprodeck import request_api, fetch_card_art
-
+from plugins.yugioh.ygoprodeck import fetch_card_art, request_api
 
 # --- Unit Tests for Deck Format Parsing ---
 
