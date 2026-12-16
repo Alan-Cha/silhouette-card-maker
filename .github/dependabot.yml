@@ -11,8 +11,8 @@ updates:
       # by the DXF template tools. Patch and minor updates merge automatically
       # once tests pass. Major updates are left out of the group, so each one
       # gets its own PR for manual review and does not hold back the rest.
-      # Keep this list in sync with exclude-patterns below and with the
-      # allowlist in .github/workflows/dependabot-auto-merge.yml.
+      # Keep this list in sync with the allowlist in
+      # .github/workflows/dependabot-auto-merge.yml.
       pip-dependencies:
         patterns:
           - "click"
@@ -26,21 +26,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
-      # Every other package. These updates wait for manual review. The packages
-      # above are excluded so that their major updates get their own PRs
-      # instead of joining this group.
+      # Every other package. These updates wait for manual review.
       pip-manual-review:
         patterns:
           - "*"
-        exclude-patterns:
-          - "click"
-          - "ezdxf"
-          - "matplotlib"
-          - "numpy"
-          - "pillow"
-          - "pydantic"
-          - "pypdfium2"
-          - "requests"
     open-pull-requests-limit: 10
 
   - package-ecosystem: "github-actions"
