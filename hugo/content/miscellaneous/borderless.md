@@ -5,6 +5,12 @@ weight: 1
 
 Borderless templates artificially increase the maximum cutting area and maximum number of cards per sheet.
 
+{{< callout type="warning" >}}
+**Borderless templates are advanced usage.** They require you to use Silhouette Studio and your cutting machine in ways that they were not designed for. Silhouette Studio is told that the paper is larger than it really is, the paper is not aligned against the mat grid, and the registration marks are closer to the edge of the paper than Silhouette Studio normally allows. Registration can be less reliable.
+
+If you are new, start with the regular cutting templates. Follow the [cutting guide]({{% ref "../tutorial/guide.md" %}}) and make sure that you can cut cards reliably before you try borderless templates.
+{{< /callout >}}
+
 For example, `letter` paper with `standard` card size results in a 4x2 layout:
 
 ![4x2 layout](/images/letter-standard_layout.png)
