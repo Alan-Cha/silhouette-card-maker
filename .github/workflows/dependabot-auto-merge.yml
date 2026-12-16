@@ -17,15 +17,42 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Approve patch/minor updates
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
-        run: gh pr review --approve "$PR_URL"
+      # Only widely used Python packages and GitHub-maintained actions merge
+      # automatically. Every other dependency waits for manual review. Keep
+      # this list in sync with the auto-merge groups in .github/dependabot.yml.
+      - name: Check that every updated dependency may auto-merge
+        id: allowlist
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPENDENCY_NAMES: ${{ steps.metadata.outputs.dependency-names }}
+        run: |
+          allowed=true
+          if [[ -z "${DEPENDENCY_NAMES// /}" ]]; then
+            echo "::warning::Dependabot metadata listed no dependencies, so this PR will not auto-merge."
+            allowed=false
+          fi
 
-      - name: Enable auto-merge for patch/minor updates
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+          IFS=',' read -ra names <<< "$DEPENDENCY_NAMES"
+          for name in "${names[@]}"; do
+            name="${name// /}"
+            case "${name,,}" in
+              click|matplotlib|numpy|pillow|pydantic|pypdfium2|requests) ;;
+              actions/*|github/*|dependabot/*) ;;
+              *)
+                echo "::notice::$name needs manual review, so this PR will not auto-merge."
+                allowed=false
+                ;;
+            esac
+          done
+
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+
+      # No approval step: branch protection on main requires status checks,
+      # not reviews. GitHub merges the PR once the required checks pass.
+      - name: Enable auto-merge for patch and minor updates
+        if: >-
+          steps.allowlist.outputs.allowed == 'true' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor')
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
