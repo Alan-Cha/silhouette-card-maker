@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+# Every job only checks out and reads the repository.
+permissions:
+  contents: read
+
 jobs:
   test-core:
     runs-on: ubuntu-latest
