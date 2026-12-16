@@ -7,9 +7,9 @@ import click
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO_ROOT)
 
-from plugins.arkham_horror_lcg.deck_formats import DeckFormat, parse_deck
 from plugins.arkham_horror_lcg.api import get_handle_card
-from utilities import configure_console_encoding, ensure_directory
+from plugins.arkham_horror_lcg.deck_formats import DeckFormat, parse_deck
+from utilities import configure_console_encoding, ensure_directory, read_decklist
 
 front_directory = os.path.join(REPO_ROOT, 'game', 'front')
 double_sided_directory = os.path.join(REPO_ROOT, 'game', 'double_sided')
@@ -29,8 +29,7 @@ def cli(deck_path: str, format: DeckFormat):
             print(f'{deck_path} is not a valid file.')
             return
 
-        with open(deck_path, 'r') as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(deck_path)
 
     parse_deck(
         deck_text,

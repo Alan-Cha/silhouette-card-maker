@@ -5,11 +5,14 @@ Tests deck format parsing and image fetching from ygoprodeck.
 import os
 import shutil
 import tempfile
+
 import pytest
+import requests
+from click.testing import CliRunner
 
+from plugins.yugioh import fetch, ygoprodeck
 from plugins.yugioh.deck_formats import DeckFormat, parse_deck, parse_ydk, parse_ydke
-from plugins.yugioh.ygoprodeck import request_api, fetch_card_art
-
+from plugins.yugioh.ygoprodeck import fetch_card_art, request_api
 
 # --- Unit Tests for Deck Format Parsing ---
 
@@ -81,6 +84,72 @@ class TestYDKEFormat:
 
         with pytest.raises(ValueError):
             parse_ydke(invalid_ydke)
+
+
+# --- Unit Tests for the Fetch CLI ---
+
+class TestFetchContinuesAfterErrors:
+    """Test that a card that fails to download does not stop the rest of the deck."""
+
+    @pytest.mark.parametrize('failure', [requests.HTTPError('404 missing card'), requests.Timeout('timed out')])
+    def test_failed_download_does_not_stop_later_cards(self, tmp_path, monkeypatch, failure):
+        """The cards after a failed card are still downloaded, and the failure is reported."""
+        deck = tmp_path / 'deck.ydk'
+        deck.write_text('#main\n1\n89631139\n89631139\n#extra\n!side\n')
+        front = tmp_path / 'front'
+        monkeypatch.setattr(fetch, 'front_directory', str(front))
+        monkeypatch.setattr(fetch, 'double_sided_directory', str(tmp_path / 'double'))
+        calls = []
+
+        def get(url, **kwargs):
+            calls.append(url)
+            if url.endswith('/1.jpg'):
+                raise failure
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'synthetic card image'
+            return response
+
+        monkeypatch.setattr(ygoprodeck.session, 'get', get)
+        monkeypatch.setattr(ygoprodeck, 'sleep', lambda _: None)
+        result = CliRunner().invoke(fetch.cli, [str(deck), 'ydk'])
+        assert result.exit_code == 0, result.output
+        assert len(calls) == 2
+        assert (front / '89631139_1.jpg').read_bytes() == b'synthetic card image'
+        assert (front / '89631139_2.jpg').read_bytes() == b'synthetic card image'
+        assert not (front / '1_1.jpg').exists()
+        assert 'Error:' in result.output
+        assert str(failure) in result.output
+        assert 'Errors: [(1,' in result.output
+
+    def test_successful_deck_has_no_error_summary(self, tmp_path, monkeypatch):
+        """A deck with no failures prints no errors."""
+        deck = tmp_path / 'deck.ydk'
+        deck.write_text('#main\n89631139\n')
+        monkeypatch.setattr(fetch, 'front_directory', str(tmp_path / 'front'))
+        monkeypatch.setattr(fetch, 'double_sided_directory', str(tmp_path / 'double'))
+        monkeypatch.setattr(fetch, 'fetch_card_art', lambda *args: None)
+        result = CliRunner().invoke(fetch.cli, [str(deck), 'ydk'])
+        assert result.exit_code == 0
+        assert 'Error' not in result.output
+
+    def test_all_failed_cards_are_reported(self, tmp_path, monkeypatch):
+        """Every failed card is in the error summary, not only the first one."""
+        deck = tmp_path / 'deck.ydk'
+        deck.write_text('#main\n1\n2\n')
+        monkeypatch.setattr(fetch, 'front_directory', str(tmp_path / 'front'))
+        monkeypatch.setattr(fetch, 'double_sided_directory', str(tmp_path / 'double'))
+        attempted = []
+
+        def fail(passcode, quantity, directory):
+            attempted.append(passcode)
+            raise OSError(f'Cannot write card {passcode}')
+
+        monkeypatch.setattr(fetch, 'fetch_card_art', fail)
+        result = CliRunner().invoke(fetch.cli, [str(deck), 'ydk'])
+        assert result.exit_code == 0
+        assert attempted == [1, 2]
+        assert "Errors: [(1, 'Cannot write card 1'), (2, 'Cannot write card 2')]" in result.output
 
 
 # --- Integration Tests for API and Image Fetching ---

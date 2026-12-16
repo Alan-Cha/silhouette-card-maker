@@ -1,9 +1,13 @@
 # Based on https://github.com/Yeet195/DeckParser
 
-import os
-import numpy as np
 import base64
+import os
 from enum import Enum
+
+import numpy as np
+
+from utilities import read_decklist
+
 
 def cards(deck):
     # Converts decks from [[main][extra][side]] to {[passcode]:[quantity]}
@@ -22,7 +26,7 @@ def parse_ydke(file_path):
         raise ValueError('Unrecognized YDKe format. Expected valid file path or "ydke://[main]![extra]![side]!"')
 
     if os.path.isfile(file_path):
-        ydke_text = open(file_path,"r").read()
+        ydke_text = read_decklist(file_path)
 
     else:
         ydke_text = file_path.replace("\"","")
@@ -41,18 +45,17 @@ def parse_ydk(file_path):
     deck = {"#main": [], "#extra": [], "!side": []}
     current_section = None
 
-    with open(file_path, "r") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
+    for line in read_decklist(file_path).splitlines():
+        line = line.strip()
+        if not line:
+            continue
 
-            if line in deck:
-                current_section = line
-                continue
+        if line in deck:
+            current_section = line
+            continue
 
-            if current_section != None and line.isdigit():
-                deck[current_section].append(int(line))
+        if current_section != None and line.isdigit():
+            deck[current_section].append(int(line))
 
     return [
         deck["#main"],

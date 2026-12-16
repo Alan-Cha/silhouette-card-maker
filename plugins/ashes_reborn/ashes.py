@@ -1,8 +1,11 @@
-from os import path
-from requests import Response, Session
-from time import sleep
 from enum import Enum
+from os import path
 from re import sub
+from time import sleep
+
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 ASHES_CARD_ART_URL_TEMPLATE = 'https://cdn.ashes.live/images/cards/{card_stub}.jpg'
 ASHESDB_CARD_ART_URL_TEMPLATE = 'https://ashesdb-media.plaidhatgames.com/images/new-cards/{card_stub}.jpg'
@@ -46,7 +49,7 @@ def fetch_card_art(index: int, card_name: str, card_stub: str, quantity: int, so
     if card_art is not None:
         # Save image based on quantity
         for counter in range(quantity):
-            image_path = path.join(front_img_dir, f'{index}{card_name}_{counter + 1}.png')
+            image_path = path.join(front_img_dir, f'{index}{clean_file_name(card_name)}_{counter + 1}.png')
 
             with open(image_path, 'wb') as f:
                 f.write(card_art)
