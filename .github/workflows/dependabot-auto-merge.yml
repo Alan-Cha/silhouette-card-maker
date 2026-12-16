@@ -17,7 +17,7 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      # Only widely used Python packages and GitHub-maintained actions merge
+      # Only the Python packages listed here and GitHub-maintained actions merge
       # automatically. Every other dependency waits for manual review. Keep
       # this list in sync with the auto-merge groups in .github/dependabot.yml.
       - name: Check that every updated dependency may auto-merge
@@ -35,7 +35,7 @@ jobs:
           for name in "${names[@]}"; do
             name="${name// /}"
             case "${name,,}" in
-              click|matplotlib|numpy|pillow|pydantic|pypdfium2|requests) ;;
+              click|ezdxf|matplotlib|numpy|pillow|pydantic|pypdfium2|requests) ;;
               actions/*|github/*|dependabot/*) ;;
               *)
                 echo "::notice::$name needs manual review, so this PR will not auto-merge."
