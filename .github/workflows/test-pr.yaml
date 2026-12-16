@@ -70,9 +70,11 @@ jobs:
             fi
           done <<< "$CHANGED"
 
-          # A dependency update can break any plugin, so a change to
-          # requirements.txt runs every plugin's tests and the fetch smoke test.
-          if grep -qx 'requirements.txt' <<< "$CHANGED"; then
+          # Every plugin imports utilities.py, which imports page_manager.py,
+          # size_convert.py and enums.py. A change to one of those modules or
+          # to requirements.txt can break any plugin, so it runs every plugin's
+          # tests and the fetch smoke test.
+          if grep -qx -E 'requirements\.txt|utilities\.py|page_manager\.py|size_convert\.py|enums\.py' <<< "$CHANGED"; then
             TEST_FILES=(test/test_*_plugin.py test/test_plugin_fetch_smoke.py)
           fi
 
