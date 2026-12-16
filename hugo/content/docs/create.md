@@ -15,14 +15,14 @@ python -m venv venv
 ```
 
 ### Activate the Python virtual environment
-{{< tabs items="macOS/Linux,Windows" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="macOS/Linux" >}}
 ```sh
 . venv/bin/activate
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="Windows" >}}
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
@@ -50,14 +50,14 @@ Put your back image in the `game/back/` folder.
 
 ### Run the script
 
-{{< tabs items="Letter size paper,A4 size paper" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="Letter size paper" >}}
 ```sh
 python create_pdf.py
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="A4 size paper" >}}
 ```sh
 python create_pdf.py --paper_size a4
 ```

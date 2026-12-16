@@ -1,0 +1,5 @@
+/* Let page content fill the page width (params.page.width in hugo.yaml)
+   instead of Hextra's default 72rem content column. */
+:root {
+  --hextra-max-content-width: 100%;
+}
