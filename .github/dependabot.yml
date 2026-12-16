@@ -7,12 +7,14 @@ updates:
       day: "monday"
     # A dependency goes into the first group that matches it.
     groups:
-      # Widely used packages. Patch and minor updates merge automatically once
-      # tests pass. Keep this list in sync with the allowlist in
+      # Widely used packages, plus ezdxf, which releases often and is only used
+      # by the DXF template tools. Patch and minor updates merge automatically
+      # once tests pass. Keep this list in sync with the allowlist in
       # .github/workflows/dependabot-auto-merge.yml.
       pip-dependencies:
         patterns:
           - "click"
+          - "ezdxf"
           - "matplotlib"
           - "numpy"
           - "pillow"
