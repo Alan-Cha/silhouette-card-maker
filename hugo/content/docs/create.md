@@ -140,7 +140,7 @@ In this example, `dragon.png` is printed with its own back from `game/double_sid
 
 ## Corner Artifacts
 
-If your card images have rounded corners, they they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
+If your card images have rounded corners, they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
 
 ![Extend corners](/images/extend_corners.jpg)
 
