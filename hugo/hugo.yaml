@@ -2,6 +2,8 @@ languageCode: en-us
 params:
   page:
     width: wide
+  navbar:
+    width: wide
 markup:
   goldmark:
     renderer:

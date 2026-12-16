@@ -151,14 +151,14 @@ python -m venv venv
 
 Then, activate the environment:
 
-{{< tabs items="macOS/Linux,Windows" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="macOS/Linux" >}}
 ```sh
 . venv/bin/activate
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="Windows" >}}
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
@@ -191,16 +191,16 @@ Put card front images into the `game/front/` folder. Then, put a card back image
 
 Generate the PDF with the following:
 
-{{< tabs items="Letter size paper,A4 size paper" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="Letter size paper" >}}
 ```sh
 python create_pdf.py
 ```
 
 This will create a PDF for `letter` paper size and `standard` card size. The default `standard` card size is appropriate for most TCGs.
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="A4 size paper" >}}
 ```sh
 python create_pdf.py --paper_size a4
 ```
@@ -323,9 +323,9 @@ Some of the steps shown during the PDF generation are one-time set up.
 
 In the future, simply do the following:
 
-{{< tabs items="macOS/Linux,Windows" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="macOS/Linux" >}}
 1) Open Terminal.
 2) Navigate to the code.
 3) Start the virtual environment.
@@ -338,7 +338,7 @@ cd <path to code>
 python create_pdf.py
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="Windows" >}}
 1) Open Powershell.
 2) If necessary, run the following to stop security errors.
 
