@@ -208,6 +208,20 @@ Get your PDF at `game/output/game.pdf`.
 
 To create double-sided cards, put front images in the `game/front/` folder and back images in the `game/double_sided/` folder. The filenames (and file extensions) must match for each pair.
 
+```
+game/
+├── back/
+│   └── back.png
+├── front/
+│   ├── dragon.png
+│   ├── knight.png
+│   └── wizard.png
+└── double_sided/
+    └── dragon.png
+```
+
+In this example, `dragon.png` is printed with its own back from `game/double_sided/`. `knight.png` and `wizard.png` are printed with the shared back from `game/back/`.
+
 ### Corner Artifacts
 
 If your card images have rounded corners, they they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.

@@ -120,6 +120,24 @@ The [Star Wars Unlimited]({{% ref "../plugins/star_wars_unlimited" %}}) plugin s
 
 To create double-sided cards, put front images in the `game/front/` folder and back images in the `game/double_sided/` folder. The filenames (and file extensions) must match for each pair.
 
+{{< filetree/container >}}
+  {{< filetree/folder name="game" >}}
+    {{< filetree/folder name="back" >}}
+      {{< filetree/file name="back.png" >}}
+    {{< /filetree/folder >}}
+    {{< filetree/folder name="front" >}}
+      {{< filetree/file name="dragon.png" >}}
+      {{< filetree/file name="knight.png" >}}
+      {{< filetree/file name="wizard.png" >}}
+    {{< /filetree/folder >}}
+    {{< filetree/folder name="double_sided" >}}
+      {{< filetree/file name="dragon.png" >}}
+    {{< /filetree/folder >}}
+  {{< /filetree/folder >}}
+{{< /filetree/container >}}
+
+In this example, `dragon.png` is printed with its own back from `game/double_sided/`. `knight.png` and `wizard.png` are printed with the shared back from `game/back/`.
+
 ## Corner Artifacts
 
 If your card images have rounded corners, they they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
