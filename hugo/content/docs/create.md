@@ -9,6 +9,8 @@ weight: 1
 
 ## Basic Usage
 
+{{% steps %}}
+
 ### Create a Python virtual environment
 ```sh
 python -m venv venv
@@ -69,6 +71,8 @@ Get your PDF at `game/output/game.pdf`.
 
 > [!IMPORTANT]
 > When printing the PDF with duplex printing (double-sided), use **long side flip** (flip on long edge) to ensure proper front and back alignment.
+
+{{% /steps %}}
 
 ## Plugins
 
