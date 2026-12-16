@@ -12,4 +12,3 @@ pydantic==2.14.4
 pywinauto==0.6.9
 pypdfium2==5.15.2
 requests==2.34.2
-split-image==2.0.5
