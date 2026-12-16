@@ -247,7 +247,7 @@ python create_pdf.py --extend_bleed_backs 2mm
 
 ### Skip Cards
 
-One solution for registration issues is to use a Post-It note to cover up cards near the registration marks.
+One solution for registration issues is to use a sticky note to cover up cards near the registration marks.
 
 However, if you would prefer to skip this manual step, you can skip the card near registration marks using the `--skip` option.
 

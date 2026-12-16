@@ -41,7 +41,7 @@ Use [glossy card stock](https://amzn.to/4my5LlX) for better lamination clarity.
 
 I recommend [glossy lamination pouches](https://amzn.to/3E5yE8M) as they function well and they're cheaper and more wildly available than matte lamination pouches. Matte lamination pouches may also reduce the contrast and color saturation of your prints.
 
-[Post-it notes](https://amzn.to/4a9LVZX) are used to improve registration accuracy. However, you must use Post-it notes that are lightly colored. The idea is to cover parts of the print that may confuse the cutting machine, so whatever you use should be similar to blank paper. If you do not have Post-it notes, you can also a piece of paper or some masking tape, as long as whatever you use is lightly colored.
+[Sticky notes](https://amzn.to/4a9LVZX) are used to improve registration accuracy. However, you must use sticky notes that are lightly colored. The idea is to cover parts of the print that may confuse the cutting machine, so whatever you use should be similar to blank paper. If you do not have sticky notes, you can also a piece of paper or some masking tape, as long as whatever you use is lightly colored.
 
 ## Optional
 
