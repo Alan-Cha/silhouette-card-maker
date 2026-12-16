@@ -1,5 +1,6 @@
 import os
 import sys
+
 import click
 
 # Add parent directory to path to allow imports when run as a script
