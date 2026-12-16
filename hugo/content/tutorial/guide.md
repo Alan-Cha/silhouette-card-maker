@@ -86,6 +86,8 @@ First try searching posts in the `#troubleshooting` channel. There are hundreds 
 
 If you still need help, create a new post in the `#troubleshooting` channel and include photos and videos.
 
+{{% steps %}}
+
 ### Set up environment
 
 [Install Silhouette Studio](https://www.silhouetteamerica.com/silhouette-studio).
@@ -316,6 +318,8 @@ Because the cutting process can cause the card edges to delaminate, put the card
 Now you're ready to play with your cards!
 
 ![Card fan](/images/card_fan.jpg)
+
+{{% /steps %}}
 
 ### What about next time?
 

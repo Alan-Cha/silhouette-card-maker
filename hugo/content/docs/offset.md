@@ -9,6 +9,10 @@ It's pivotal to ensure that your card fronts and backs are aligned. The front an
 
 ## Basic Usage
 
+{{% steps %}}
+
+### Print the calibration sheets
+
 First, you must determine the offset by using the [calibration sheets](https://github.com/Alan-Cha/silhouette-card-maker/tree/main/calibration).
 
 `<paper size>-calibration.pdf` has a front page and a back page.
@@ -33,11 +37,17 @@ The back page is the same grid of squares, except each square has a slight offse
 
 To determine the required offset, print out `<paper size>-calibration.pdf` with the card stock you plan to use.
 
+### Find your offset
+
 Shine a strong light on the front so you can see the shadows on the back. Determine which set of front and back squares are aligned. This set will provide your offset.
+
+### Set up the Python environment
 
 Create and start your virtual Python environment and install Python dependencies if you have not done so already. See [here]({{% ref "create.md#basic-usage" %}}) for more information.
 
-A positive x value will move the back page to the right and a positive y value moves the back page up, relative to the back page's orientation.
+### Run the script
+
+Run the script with your offset. This will move all your back sheets in the direction of your offset. A positive x value will move the back page to the right and a positive y value moves the back page up, relative to the back page's orientation.
 ```sh
 python offset_pdf.py --x_offset -5 --y_offset 10
 ```
@@ -48,6 +58,8 @@ python offset_pdf.py --x_offset -5 --y_offset 10 --angle 0.5
 ```
 
 Get your offset PDF at `game/output/game_offset.pdf`.
+
+{{% /steps %}}
 
 ## Large offset
 
