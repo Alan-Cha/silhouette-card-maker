@@ -1553,8 +1553,23 @@ def generate_pdf(
             print(f'Generated images: {output_path}')
 
         else:
-            pages[0].save(output_path, format='PDF', save_all=True, append_images=pages[1:], resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
+            save_pdf(pages, output_path, format='PDF', resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
             print(f'Generated PDF: {output_path}')
+
+
+def save_pdf(pages: List[Image.Image], output_path: str, **save_options) -> None:
+    """Save the pages as one PDF, with a clear message when the file cannot be written.
+
+    On Windows, saving fails with "Permission denied" while another program, such as a PDF viewer,
+    has the file open.
+    """
+    try:
+        pages[0].save(output_path, save_all=True, append_images=pages[1:], **save_options)
+    except PermissionError as error:
+        raise PermissionError(
+            f'Cannot save PDF to "{output_path}" because permission was denied. '
+            'Another program may have the PDF open. Please close the file and try again.'
+        ) from error
 
 
 class OffsetData(BaseModel):

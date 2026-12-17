@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pypdfium2 as pdfium
 import pytest
 from PIL import Image
 
@@ -39,6 +40,7 @@ from utilities import (
     read_decklist,
     resolve_image_with_any_extension,
     save_offset,
+    save_pdf,
 )
 
 
@@ -2056,3 +2058,30 @@ class TestAddFrontBackPages:
         )
         assert len(pages) == 2
 
+
+
+class TestSavePdf:
+    """Tests for save_pdf() function."""
+
+    def test_saves_all_pages(self, tmp_path):
+        """Every page should end up in the PDF."""
+        output_path = tmp_path / 'game.pdf'
+        pages = [Image.new('RGB', (30, 40), color=color) for color in ('white', 'black', 'red')]
+
+        save_pdf(pages, str(output_path), format='PDF', resolution=72)
+
+        assert len(pdfium.PdfDocument(str(output_path))) == 3
+
+    def test_permission_error_suggests_closing_the_pdf(self, tmp_path):
+        """A file locked by another program should give a message that says what to do."""
+        output_path = str(tmp_path / 'game.pdf')
+        pages = [Image.new('RGB', (30, 40), color='white')]
+
+        with patch.object(Image.Image, 'save', side_effect=PermissionError(13, 'Permission denied')):
+            with pytest.raises(PermissionError) as error:
+                save_pdf(pages, output_path, format='PDF')
+
+        message = str(error.value)
+        assert output_path in message
+        assert 'Another program may have the PDF open. Please close the file and try again.' in message
+        assert isinstance(error.value.__cause__, PermissionError)
