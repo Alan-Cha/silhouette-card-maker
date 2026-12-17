@@ -9,6 +9,7 @@ Documentation for the software tools:
 
 * [create_pdf.py](create), a tool that layouts cards into a PDF
 * [offset_pdf.py](offset), a tool for adjusting printer alignment
+* [clean_up.py](clean_up), a tool for clearing your card image directories
 
 [Advanced](advanced) tools for making cutting templates:
 
