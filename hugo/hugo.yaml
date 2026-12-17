@@ -2,8 +2,14 @@ locale: en-us
 params:
   page:
     width: wide
+    tabs:
+      sync: true
   navbar:
     width: wide
+  imageZoom:
+    enable: true
+    # Pin the version the theme downloads at build time (it defaults to @latest).
+    base: https://cdn.jsdelivr.net/npm/medium-zoom@1.1.2/dist
 markup:
   goldmark:
     renderer:

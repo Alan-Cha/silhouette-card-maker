@@ -38,7 +38,7 @@ import platform
 import click
 
 from enums import Orientation, Variant, Unit
-from utilities import load_layout_config, get_all_paper_size_names, resolve_paper_size_alias, LayoutConfig, resolve_cutting_templates_dir, BORDERLESS_EXPANSION_MM
+from utilities import load_layout_config, get_all_paper_size_names, resolve_paper_size_alias, LayoutConfig, resolve_cutting_templates_dir, BORDERLESS_EXPANSION_MM, BORDERLESS_INSET_MM
 import size_convert
 import page_manager
 
@@ -145,6 +145,32 @@ def adjust_paper_for_borderless(paper_width: str, paper_height: str) -> tuple[st
     height_mm = size_convert.size_to_mm(paper_height)
 
     return f"{width_mm + BORDERLESS_EXPANSION_MM}mm", f"{height_mm + BORDERLESS_EXPANSION_MM}mm"
+
+
+def borderless_paper_exceeds_mat(paper_width: str, paper_height: str, virtual_width: str, virtual_height: str) -> bool:
+    """Check whether the enlarged borderless paper is too large for the 12x24 cutting mat.
+
+    Only applies when the real paper needs the 12x24 mat. On the 12x12 mat, the
+    enlarged paper may exceed the mat because the conversion turns off "Constrain
+    Media to Cutting Mat" (see GitHub issue #136).
+
+    TODO (#136): Remove this check once templates use unconstrained mode.
+
+    Args:
+        paper_width: Real paper width as a unit string.
+        paper_height: Real paper height as a unit string.
+        virtual_width: Enlarged paper width from adjust_paper_for_borderless().
+        virtual_height: Enlarged paper height from adjust_paper_for_borderless().
+
+    Returns:
+        True if the real paper uses the 12x24 mat and the enlarged paper does not fit on it.
+    """
+    mat = determine_cutting_mat(size_convert.size_to_in(paper_width), size_convert.size_to_in(paper_height))
+    if mat != CuttingMat.MAT_12X24:
+        return False
+    virtual_width_in = size_convert.size_to_in(virtual_width)
+    virtual_height_in = size_convert.size_to_in(virtual_height)
+    return min(virtual_width_in, virtual_height_in) > 12.0 or max(virtual_width_in, virtual_height_in) > 24.0
 
 
 # =============================================================================
@@ -964,14 +990,15 @@ def cli():
 @click.option("--orientation", type=click.Choice([o.value for o in Orientation], case_sensitive=False), default=Orientation.LANDSCAPE.value, show_default=True, help="Paper orientation.")
 @click.option("--no_center", is_flag=True, help="Don't center paths to page.")
 @click.option("--registration", is_flag=True, help="Enable registration marks.")
-@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for registration mark values.")
+@click.option("--borderless", is_flag=True, help=f"Borderless template. Enlarges the page by {BORDERLESS_EXPANSION_MM:g}mm in width and height, so the minimum registration mark inset becomes {BORDERLESS_INSET_MM:g}mm on the paper.")
+@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for the page size and registration mark values. Must match the unit setting in Silhouette Studio.")
 @click.option("--reg_length", type=float, default=0, show_default=True, help="Registration mark length. 0 = minimum allowed by Silhouette Studio.")
 @click.option("--reg_thickness", type=float, default=0, show_default=True, help="Registration mark thickness. 0 = minimum allowed by Silhouette Studio.")
 @click.option("--reg_inset", type=float, default=0, show_default=True, help="Registration mark inset. 0 = minimum allowed by Silhouette Studio.")
 @click.option("--action_delay", type=float, default=ACTION_DELAY, show_default=True, help="Delay between UI actions (seconds).")
 @click.option("--calibration_path", type=click.Path(), default=None, help="Path to calibration JSON.")
 @click.option("--studio_path", default=DEFAULT_STUDIO_PATH, show_default=True, help="Path to Silhouette Studio executable.")
-def single(input_file, output_file, paper_size, orientation, no_center, registration, unit,
+def single(input_file, output_file, paper_size, orientation, no_center, registration, borderless, unit,
            reg_length, reg_thickness, reg_inset, action_delay, calibration_path, studio_path):
     """Convert a single DXF file to .studio3 with paper size setup and registration marks."""
     unit = Unit(unit)
@@ -995,11 +1022,23 @@ def single(input_file, output_file, paper_size, orientation, no_center, registra
     paper_width = paper_def.width
     paper_height = paper_def.height
 
+    # For borderless templates, tell Silhouette Studio the paper is larger, the same way batch does
+    page_width, page_height = paper_width, paper_height
+    if borderless:
+        page_width, page_height = adjust_paper_for_borderless(paper_width, paper_height)
+        page_size_text = f"{size_convert.size_to_mm(page_width):g}mm x {size_convert.size_to_mm(page_height):g}mm"
+        if borderless_paper_exceeds_mat(paper_width, paper_height, page_width, page_height):
+            raise click.ClickException(
+                f"The borderless page for '{paper_size}' ({page_size_text}) exceeds the 12x24 mat (see GitHub issue #136)."
+            )
+
     click.echo("=" * 60)
     click.echo("DXF to Studio3 Converter")
     click.echo("=" * 60)
     click.echo()
     click.echo(f"Paper size: {paper_size} ({paper_width} x {paper_height})")
+    if borderless:
+        click.echo(f"Borderless page size: {page_size_text}")
     click.echo()
     click.echo("WARNING: Do not use mouse/keyboard during conversion!")
     click.echo("Move mouse to top-left corner to abort.")
@@ -1017,12 +1056,13 @@ def single(input_file, output_file, paper_size, orientation, no_center, registra
         automation.convert(
             input_file,
             output_file,
-            paper_width=paper_width,
-            paper_height=paper_height,
+            paper_width=page_width,
+            paper_height=page_height,
             unit=unit,
             orientation=orient,
             center=not no_center,
-            registration=reg_settings
+            registration=reg_settings,
+            borderless=borderless,
         )
         click.echo("\nConversion complete!")
     except KeyboardInterrupt:
@@ -1152,7 +1192,7 @@ def calibrate(studio_path):
 
 
 @cli.command()
-@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for registration mark values.")
+@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for the page size and registration mark values. Must match the unit setting in Silhouette Studio.")
 @click.option("--studio_path", default=DEFAULT_STUDIO_PATH, show_default=True, help="Path to Silhouette Studio executable.")
 @click.option("--action_delay", type=float, default=ACTION_DELAY, show_default=True, help="Delay between UI actions (seconds).")
 @click.option("--calibration_path", type=click.Path(), default=None, help="Path to calibration JSON.")
@@ -1259,14 +1299,9 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
             if variant == Variant.BORDERLESS:
                 virtual_w, virtual_h = adjust_paper_for_borderless(paper_w, paper_h)
                 # Skip if the virtual paper size exceeds the 12x24 mat (see GitHub issue #136).
-                # TODO (#136): Remove this skip once templates use unconstrained mode.
-                mat_check = determine_cutting_mat(size_convert.size_to_in(paper_w), size_convert.size_to_in(paper_h))
-                if mat_check == CuttingMat.MAT_12X24:
-                    vw_in = size_convert.size_to_in(virtual_w)
-                    vh_in = size_convert.size_to_in(virtual_h)
-                    if min(vw_in, vh_in) > 12.0 or max(vw_in, vh_in) > 24.0:
-                        click.echo(f"  Skipping {dxf_file.name}: virtual paper exceeds 12x24 mat (see GitHub issue #136)")
-                        continue
+                if borderless_paper_exceeds_mat(paper_w, paper_h, virtual_w, virtual_h):
+                    click.echo(f"  Skipping {dxf_file.name}: virtual paper exceeds 12x24 mat (see GitHub issue #136)")
+                    continue
                 paper_w, paper_h = virtual_w, virtual_h
 
             # Convert registration mark values to the specified unit
@@ -1275,7 +1310,9 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
             thickness_value = page_manager.MAX_REG_THICKNESS_MM if unit == Unit.MM else page_manager.MAX_REG_THICKNESS_MM / 25.4
 
             # Registration marks: always enabled, thickness and inset in specified unit,
-            # length set to the computed max for this layout (already in correct unit)
+            # length set to the computed max for this layout (already in correct unit).
+            # The length can be over page_manager.MAX_REG_LENGTH_MM. It is passed as is,
+            # because Silhouette Studio caps it at the same 20mm that create_pdf.py prints.
             reg_settings = RegistrationSettings(
                 enabled=True,
                 length=max_len if max_len is not None else 0,
@@ -1296,6 +1333,9 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
                     borderless=(variant == Variant.BORDERLESS),
                 )
                 converted += 1
+            except pyautogui.FailSafeException:
+                # Moving the mouse to a corner stops the whole batch, not only this file.
+                raise
             except Exception as e:
                 click.echo(f"  Error converting {dxf_file.name}: {e}")
                 errors += 1
@@ -1305,8 +1345,8 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
 
     except KeyboardInterrupt:
         click.echo("\nAborted by user.")
-    except Exception as e:
-        click.echo(f"\nFail-safe triggered: {e}")
+    except pyautogui.FailSafeException:
+        click.echo("\nAborted - mouse moved to corner.")
     finally:
         try:
             automation.close()

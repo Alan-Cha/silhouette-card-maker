@@ -206,11 +206,29 @@ Get your PDF at `game/output/game.pdf`.
 
 ### Double-Sided Cards
 
-To create double-sided cards, put front images in the `game/front/` folder and back images in the `game/double_sided/` folder. The filenames (and file extensions) must match for each pair.
+By default, all cards share the same card back, the image in `game/back/`. If you want a card with its own unique back, create a double-sided card.
+
+To create a double-sided card, put the front image in the `game/front/` folder as usual, then put the back image in the `game/double_sided/` folder. To pair a front image with its back image, the front image and the back image must have the same filename.
+
+See the example below.
+
+```
+game/
+├── back/
+│   └── back.png
+├── front/
+│   ├── dragon.png
+│   ├── knight.png
+│   └── wizard.png
+└── double_sided/
+    └── wizard.png
+```
+
+There are three images in `game/front/`: `dragon.png`, `knight.png`, and `wizard.png`. `dragon.png` and `knight.png` get the shared card back, `game/back/back.png`. Because `game/double_sided/` also has an image named `wizard.png`, that image is printed on the back of `game/front/wizard.png`, which makes it a double-sided card.
 
 ### Corner Artifacts
 
-If your card images have rounded corners, they they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
+If your card images have rounded corners, they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
 
 ![Extend corners](hugo/static/images/extend_corners.jpg)
 
@@ -502,9 +520,13 @@ Options:
 
 ### Usage
 
+Run the script from the root directory, which is the directory that contains the `game/` directory.
+
 ```sh
 python clean_up.py
 ```
+
+`clean_up.py` deletes all files and folders in `game/front/` and `game/double_sided/`, not only images. The `EMPTY.md` files stay. The deleted files are not moved to the trash, so you can't get them back. `game/back/`, `game/decklist/`, and `game/output/` don't change.
 
 ## Donate
 

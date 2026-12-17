@@ -15,17 +15,29 @@ This lengthy guide is meant to depict a complete picture on how to use cut cards
 
 If you're starting out, read through the whole guide but work towards the following milestones. Each milestone brings its own challenges so completing them in this order will make the whole process easier.
 
-1) Figure out your cutting settings.
-2) Basic cutting:
-    * Use plain card stock, not foil or holographic card stock.
-    * Ignore printer alignment.
-    * Ignore plugins.
-    * Learn to generate a PDF and learn to cut it.
-3) Double-sided cutting:
-    * Figure out your printer offset using the calibration sheet.
-    * Learn to apply an offset to your generated PDF.
-4) Learn to use the plugins.
-5) Learn to cut foil or holographic card stock.
+{{% steps %}}
+
+### Figure out your cutting settings
+
+See [Cutting settings](#cutting-settings).
+
+### Basic cutting
+
+* Use plain card stock, not foil or holographic card stock.
+* Ignore printer alignment.
+* Ignore plugins.
+* Learn to generate a PDF and learn to cut it.
+
+### Double-sided cutting
+
+* Figure out your printer offset using the calibration sheet.
+* Learn to apply an offset to your generated PDF.
+
+### Learn to use the plugins
+
+### Learn to cut foil or holographic card stock
+
+{{% /steps %}}
 
 ## Prerequisites
 
@@ -213,7 +225,7 @@ This will create a PDF for `a4` paper size and `standard` card size. The default
 {{< /tabs >}}
 
 > [!TIP]
-> `create_pdf.py` supports many **paper and card sizes** such as `poker`, `bridge`, `tarot`, and even `business` cards. To see all paper and card sizes, see [here](https://alan-cha.github.io/silhouette-card-maker/#supported-sizes).
+> [`create_pdf.py`]({{% ref "../docs/create.md" %}}) supports many **paper and card sizes** such as `poker`, `bridge`, `tarot`, and even `business` cards. To see all paper and card sizes, see [here](https://alan-cha.github.io/silhouette-card-maker/#supported-sizes).
 >
 > `create_pdf.py` offers many options including creating **double-sided cards**. To learn more, see [here]({{% ref "../docs/create.md" %}}).
 
@@ -321,48 +333,55 @@ Now you're ready to play with your cards!
 
 {{% /steps %}}
 
-### What about next time?
+## What about next time?
 
 Some of the steps shown during the PDF generation are one-time set up.
 
 In the future, simply do the following:
 
-{{< tabs >}}
+{{% steps %}}
 
-  {{< tab name="macOS/Linux" >}}
-1) Open Terminal.
-2) Navigate to the code.
-3) Start the virtual environment.
-4) Generate the PDF.
+### Open a terminal
+
+If you're on macOS or Linux, open **Terminal**. If you're on Windows, open **PowerShell**.
+
+### Navigate to the code
 
 ```sh
 cd ~
 cd <path to code>
+```
+
+### Start the virtual environment
+
+{{< tabs >}}
+
+  {{< tab name="macOS/Linux" >}}
+```sh
 . venv/bin/activate
-python create_pdf.py
 ```
   {{< /tab >}}
   {{< tab name="Windows" >}}
-1) Open Powershell.
-2) If necessary, run the following to stop security errors.
-
 ```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-```
-
-3) Navigate to the code.
-4) Start the virtual environment.
-5) Generate the PDF.
-
-```powershell
-cd ~
-cd <path to code>
 .\venv\Scripts\Activate.ps1
-python create_pdf.py
 ```
+
+> [!NOTE]
+> You may see a **security error**. If you do, run the following, then try starting the environment again.
+> ```powershell
+> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+> ```
   {{< /tab >}}
 
 {{< /tabs >}}
+
+### Generate the PDF
+
+```sh
+python create_pdf.py
+```
+
+{{% /steps %}}
 
 Then print, laminate, and cut with your machine!
 

@@ -67,6 +67,10 @@ The table below shows all possible borderless paper and card size combinations, 
 
 ## Usage
 
+{{% steps %}}
+
+### Generate the PDF
+
 Use the `--borderless` option to generate a borderless PDF.
 
 ```sh
@@ -75,11 +79,11 @@ python create_pdf.py --borderless
 
 Get your borderless PDF at `game/output/game.pdf`.
 
+### Open the borderless cutting template
+
 Use the appropriate borderless cutting template in [cutting_templates/borderless/](https://github.com/Alan-Cha/silhouette-card-maker/tree/main/cutting_templates/borderless).
 
-While placing the paper onto the mat, maintain 6.5mm of clearance from the edge of the grid. Recall that the software believes we are using paper that is 13mm larger in height and width. Therefore, instead of aligning the paper against the grid, we need to maintain 6.5mm (13mm/2) of clearance.
-
-***
+### Prepare the mat
 
 To improve registration reliability, you may need something to hide stray marks and to provide more white space around the registration marks.
 
@@ -87,14 +91,22 @@ For example, I use masking tape to hide the text in the top left and the grid li
 
 ![Borderless mat preparation](/images/borderless_mat_with_tape.jpg)
 
+### Place the sheet
+
+While placing the paper onto the mat, maintain 6.5mm of clearance from the edge of the grid. Recall that the software believes we are using paper that is 13mm larger in height and width. Therefore, instead of aligning the paper against the grid, we need to maintain 6.5mm (13mm/2) of clearance.
+
 ![Borderless mat placement](/images/borderless_placement.jpg)
 
 Notice the overlap. A clear gap may cause registration issues.
 
 ![Borderless mat overlap](/images/borderless_overlap.jpg)
 
-The rest is the same!
+### Cut the sheet
+
+The rest is the same as in the [cutting guide]({{% ref "../tutorial/guide.md#cut-the-sheets" %}})!
 
 ![Borderless inside machine](/images/borderless_machine.jpg)
 
 ![Borderless completed](/images/borderless_completed.jpg)
+
+{{% /steps %}}

@@ -31,6 +31,7 @@ Proxies should be easily identifiable as proxies. You may not use this repo to c
 * [supply list](tutorial/supplies)
 * [create_pdf.py](docs/create), a script for laying out your cards in a PDF
 * [offset_pdf.py](docs/offset), a script for adding an offset to your PDF
+* [clean_up.py](docs/clean_up), a script for clearing your card image directories
 * [cutting_templates/](https://github.com/Alan-Cha/silhouette-card-maker/tree/main/cutting_templates), a directory containing Silhouette Studio cutting templates
 * [calibration/](https://github.com/Alan-Cha/silhouette-card-maker/tree/main/calibration), a directory containing offset calibration sheets
 * [examples/](https://github.com/Alan-Cha/silhouette-card-maker/tree/main/examples), a directory containing sample games
