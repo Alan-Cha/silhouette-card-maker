@@ -68,7 +68,7 @@ The `single` command doesn't read the layout from `layouts.json`, so replace the
 
 - `<paper size>`: The paper size, for example `letter`
 - `<orientation>`: The layout's `orientation`, `landscape` or `portrait`
-- `<registration length>`: The layout's registration `length` in millimeters, for example `8.04`. `create_pdf.py` prints marks that are at most 20mm long, so use `20` if the length is larger.
+- `<registration length>`: The layout's registration `length` in millimeters, for example `8.04`. If it's over 20mm, Silhouette Studio uses its maximum of 20mm, which is also the longest mark that `create_pdf.py` prints.
 
 `generate_dxf.py` saved these values in `layouts.json` when it added the layout.
 

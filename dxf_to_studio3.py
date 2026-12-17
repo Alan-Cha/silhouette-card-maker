@@ -1310,7 +1310,9 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
             thickness_value = page_manager.MAX_REG_THICKNESS_MM if unit == Unit.MM else page_manager.MAX_REG_THICKNESS_MM / 25.4
 
             # Registration marks: always enabled, thickness and inset in specified unit,
-            # length set to the computed max for this layout (already in correct unit)
+            # length set to the computed max for this layout (already in correct unit).
+            # The length can be over page_manager.MAX_REG_LENGTH_MM. It is passed as is,
+            # because Silhouette Studio caps it at the same 20mm that create_pdf.py prints.
             reg_settings = RegistrationSettings(
                 enabled=True,
                 length=max_len if max_len is not None else 0,
