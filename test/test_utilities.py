@@ -2068,9 +2068,19 @@ class TestSavePdf:
         output_path = tmp_path / 'game.pdf'
         pages = [Image.new('RGB', (30, 40), color=color) for color in ('white', 'black', 'red')]
 
-        save_pdf(pages, str(output_path), format='PDF', resolution=72)
+        save_pdf(pages, str(output_path), resolution=72)
 
         assert len(pdfium.PdfDocument(str(output_path))) == 3
+
+    @pytest.mark.parametrize('file_name', ['game.png', 'game'])
+    def test_writes_pdf_whatever_the_extension(self, tmp_path, file_name):
+        """The file should be a PDF even when its name does not end in .pdf."""
+        output_path = tmp_path / file_name
+        pages = [Image.new('RGB', (30, 40), color='white')]
+
+        save_pdf(pages, str(output_path))
+
+        assert output_path.read_bytes().startswith(b'%PDF')
 
     def test_permission_error_suggests_closing_the_pdf(self, tmp_path):
         """A file locked by another program should give a message that says what to do."""
@@ -2079,7 +2089,7 @@ class TestSavePdf:
 
         with patch.object(Image.Image, 'save', side_effect=PermissionError(13, 'Permission denied')):
             with pytest.raises(PermissionError) as error:
-                save_pdf(pages, output_path, format='PDF')
+                save_pdf(pages, output_path)
 
         message = str(error.value)
         assert output_path in message
