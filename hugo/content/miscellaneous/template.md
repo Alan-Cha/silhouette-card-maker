@@ -105,11 +105,11 @@ The file names have the format `<paper size>-<card size>-v<version>.dxf`, for ex
 
 ### Convert the DXF to a `.studio3` template
 
-You can convert the DXF files in Silhouette Studio manually, or let `dxf_to_studio3.py` do it automatically. The automatic conversion only works on Windows.
+You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studio3.py` convert one file or all of them automatically. The automatic conversion only works on Windows.
 
 {{< tabs >}}
 
-{{< tab name="Manual" >}}
+{{< tab name="Manual single" >}}
 
 1. **Set the DXF import preference**
 
@@ -160,56 +160,83 @@ You can convert the DXF files in Silhouette Studio manually, or let `dxf_to_stud
 
 {{< /tab >}}
 
-{{< tab name="Automatic (Windows only)" >}}
+{{< tab name="Automatic single (Windows)" >}}
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with Silhouette Studio 5.0.402ss on Windows, with a display scale of 100% and a display resolution of at least 1920×1080. If your setup is different, or the script clicks in the wrong places, calibrate it first.
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with a display scale of 100% and a display resolution of exactly 1920×1080. You can try the saved positions with a different setup, but your results may vary. If the script clicks in the wrong places, calibrate it (step 1).
 
-`dxf_to_studio3.py` does the steps from the **Manual** tab for you.
+The `single` command of `dxf_to_studio3.py` does the steps from the **Manual single** tab for you, for one DXF file.
 
-**Calibrate**
+1. **Calibrate (optional)**
 
-Only do this if your setup is different from the setup in the callout above.
+    Only do this if your display setup is different from the setup in the callout above, or if the script clicks in the wrong places.
 
-```sh
-python dxf_to_studio3.py calibrate
-```
+    ```sh
+    python dxf_to_studio3.py calibrate
+    ```
 
-Silhouette Studio opens and guides you through each UI element. Hover over the element and press Enter to record its position. The calibration is saved to `assets/gui_coordinates.json`.
+    Silhouette Studio opens and guides you through each UI element. Hover over the element and press Enter to record its position. The calibration is saved to `assets/gui_coordinates.json`.
 
-**Convert the new templates**
+2. **Look up the layout**
 
-```sh
-python dxf_to_studio3.py batch --unit mm --new
-```
+    The `single` command only reads the paper size from `layouts.json`, so look up the layout's `orientation` and registration `length` in `layouts.json` yourself. For example, the `letter` and `standard` layout is `landscape`, and its registration length is `8.04mm`.
 
-The `batch` command converts the DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. For each file, it uses `layouts.json` to set the page size, the orientation, and the registration marks.
+3. **Convert the file**
 
-- `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
-- `--new`: Only convert DXF files that don't have a `.studio3` file yet. Without this option, all DXF files are converted.
-- `--dry_run`: Show the files that would be converted, without starting Silhouette Studio.
+    ```sh
+    python dxf_to_studio3.py single input.dxf output.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8 --reg_thickness 1 --reg_inset 10
+    ```
 
-Don't use the mouse or keyboard while the conversion runs. To stop it, move the mouse to the top-left corner of the screen.
+    This example converts a template for standard cards on letter paper. The values are in millimeters, and `8` is the registration length of the layout, rounded.
 
-The `.studio3` files are written to `cutting_templates/` (default layouts) and `cutting_templates/borderless/` (borderless layouts).
+    - `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
+    - `--paper_size`: Paper size from `layouts.json` (default: `letter`)
+    - `--orientation`: `landscape` or `portrait` (default: `landscape`)
+    - `--registration`: Turn on registration marks in the template and set their size. Without this option, the script doesn't change the registration mark settings, so the template has no registration marks.
+    - `--reg_length`, `--reg_thickness`, `--reg_inset`: Registration mark dimensions in the specified unit (default: `0`, the minimum that Silhouette Studio allows)
+    - `--borderless`: Make a borderless template. The page is 13mm larger in width and height, the same as in the **Manual single** tab.
 
-**Convert a single file**
+    Don't use the mouse or keyboard while the conversion runs. To stop it, move the mouse to the top-left corner of the screen.
 
-To convert one DXF file, use the `single` command. This example uses the values for standard cards on letter paper, in millimeters (`--unit mm`). `8.04` is the registration `length` of the `letter` and `standard` layout in `layouts.json`.
+{{< /tab >}}
 
-```sh
-python dxf_to_studio3.py single input.dxf output.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8.04 --reg_thickness 1 --reg_inset 10
-```
+{{< tab name="Automatic batch (Windows)" >}}
 
-Unlike `batch`, the `single` command only reads the paper size from `layouts.json`. Give it the orientation and the registration marks yourself, with the same values as in the **Manual** tab.
+> [!IMPORTANT]
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with a display scale of 100% and a display resolution of exactly 1920×1080. You can try the saved positions with a different setup, but your results may vary. If the script clicks in the wrong places, calibrate it (step 1).
 
-- `--unit` (required): `mm` or `in`, the unit for the page size and the registration mark values. It must match the unit that Silhouette Studio is set to.
-- `--paper_size`: Paper size from `layouts.json` (default: `letter`)
-- `--orientation`: `landscape` or `portrait` (default: `landscape`)
-- `--registration`: Turn on registration marks in the template and set their size. Without this option, the script doesn't change the registration mark settings, so the template has no registration marks.
-- `--reg_length`, `--reg_thickness`, `--reg_inset`: Registration mark dimensions in the specified unit (default: `0`, the minimum that Silhouette Studio allows)
+The `batch` command of `dxf_to_studio3.py` does the steps from the **Manual single** tab for you, for all DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. For each file, it reads the layout from `layouts.json` to set the page size, the orientation, and the registration marks, and it enlarges the page for borderless templates.
 
-The `single` command doesn't enlarge the page for borderless templates, so use the `batch` command for those.
+1. **Calibrate (optional)**
+
+    Only do this if your display setup is different from the setup in the callout above, or if the script clicks in the wrong places.
+
+    ```sh
+    python dxf_to_studio3.py calibrate
+    ```
+
+    Silhouette Studio opens and guides you through each UI element. Hover over the element and press Enter to record its position. The calibration is saved to `assets/gui_coordinates.json`.
+
+2. **Check which files will be converted**
+
+    ```sh
+    python dxf_to_studio3.py batch --unit mm --new --dry_run
+    ```
+
+    With `--dry_run`, the command lists the files that it would convert, with the orientation, page size, and registration mark length of each file. It doesn't start Silhouette Studio.
+
+3. **Convert the files**
+
+    ```sh
+    python dxf_to_studio3.py batch --unit mm --new
+    ```
+
+    - `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
+    - `--new`: Only convert DXF files that don't have a `.studio3` file yet. Without this option, all DXF files are converted.
+
+    Don't use the mouse or keyboard while the conversion runs. To stop it, move the mouse to the top-left corner of the screen.
+
+    The `.studio3` files are written to `cutting_templates/` (default layouts) and `cutting_templates/borderless/` (borderless layouts).
 
 {{< /tab >}}
 
