@@ -23,13 +23,7 @@ Use `generate_dxf.py` to add your card size and its layout to `layouts.json`. Re
 python generate_dxf.py single output.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
 ```
 
-For example, to add a 2.5in × 4.5in card on letter paper:
-
-```sh
-python generate_dxf.py single output.dxf --card_width 2.5in --card_height 4.5in --card_name my_card --paper_size letter --save
-```
-
-`generate_dxf.py` calculates the layout and saves it in `layouts.json`, with the page `orientation` and the registration mark `length`. For this card, they are `portrait` and `13.46mm`. You need them if you convert the template manually or one file at a time.
+`generate_dxf.py` calculates the layout and saves it in `layouts.json`, under `layouts` > `<paper size>` > `<card name>` > `default`. The layout includes the page `orientation` and the registration mark `length`. You need them if you convert the template manually or one file at a time.
 
 To add a new paper size or a borderless layout, see [Add a layout]({{% ref "../docs/advanced/generate_dxf.md#add-a-layout" %}}).
 
@@ -39,7 +33,7 @@ To add a new paper size or a borderless layout, see [Add a layout]({{% ref "../d
 python generate_dxf.py batch
 ```
 
-This generates a DXF file for each layout that doesn't have one yet. For the example, it writes `cutting_templates/dxf/letter-my_card-v1.dxf`. Borderless DXF files go to `cutting_templates/borderless/dxf/`.
+This generates a DXF file for each layout that doesn't have one yet. The DXF file for your layout is `cutting_templates/dxf/<paper size>-<card name>-v<version>.dxf`, where `<version>` is the layout's `version` in `layouts.json`. Borderless DXF files go to `cutting_templates/borderless/dxf/`.
 
 ### Convert the DXF to a `.studio3` template
 
@@ -88,13 +82,13 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 
     - **Length**: The layout's registration `length` in `layouts.json`. `create_pdf.py` prints marks that are at most 20mm long, so use 20mm if the value is larger.
     - **Thickness**: 1mm
-    - **Inset**: 10mm, the minimum. For a borderless template, the larger page from step 3 makes this a 3.5mm inset on your paper.
+    - **Inset**: 10mm, the minimum. For a borderless template, the larger page from **Set up the page** makes this a 3.5mm inset on your paper.
 
     If Silhouette Studio is set to inches, convert these values (1in = 25.4mm).
 
 7. **Save as `.studio3`**
 
-    Press `Ctrl+Shift+S`. Save the file to `cutting_templates/`, or to `cutting_templates/borderless/` for a borderless template. Use the same name as the DXF file with a `.studio3` extension, for example `letter-my_card-v1.studio3`.
+    Press `Ctrl+Shift+S`. Save the file to `cutting_templates/`, or to `cutting_templates/borderless/` for a borderless template. Use the same name as the DXF file, with the `.studio3` extension instead of `.dxf`.
 
 {{< /tab >}}
 
@@ -113,17 +107,11 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 
     Replace the placeholders:
 
-    - `<DXF file>`: The DXF file from step 2
-    - `<template file>`: Where to save the template, in `cutting_templates/` with the same name as the DXF file
-    - `<paper size>`, `<orientation>`, and `<registration length>`: The values from step 1
+    - `<DXF file>`: The DXF file from [Generate the DXF files](#generate-the-dxf-files)
+    - `<template file>`: The `.studio3` file to save the template to. Save it in `cutting_templates/`, with the same name as the DXF file.
+    - `<paper size>`, `<orientation>`, and `<registration length>`: The values from [Add your size to `layouts.json`](#add-your-size-to-layoutsjson). Leave out the `mm` from the registration length, and use `20` if it's larger.
 
     Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters. To learn what each option does, see [Convert the DXF files]({{% ref "../docs/advanced/dxf_to_studio3.md#convert-the-dxf-files" %}}).
-
-    For example, for the card from step 1:
-
-    ```sh
-    python dxf_to_studio3.py single cutting_templates/dxf/letter-my_card-v1.dxf cutting_templates/letter-my_card-v1.studio3 --unit mm --paper_size letter --orientation portrait --registration --reg_length 13.46 --reg_thickness 1 --reg_inset 10
-    ```
 
 2. **Wait for the conversion**
 
@@ -152,7 +140,7 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 
     The script opens Silhouette Studio and does the steps from the **Manual single** tab for each file. Don't use the mouse or keyboard while it runs. To stop it, move the mouse to the top-left corner of the screen.
 
-    When it's done, the templates are saved in `cutting_templates/` and `cutting_templates/borderless/`, with the same names as the DXF files. For the example, the template is `cutting_templates/letter-my_card-v1.studio3`.
+    When it's done, the templates are saved in `cutting_templates/` and `cutting_templates/borderless/`, with the same names as the DXF files.
 
 {{< /tab >}}
 
