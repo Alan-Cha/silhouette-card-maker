@@ -69,22 +69,10 @@ To add a new card size, use the `--card_width`, `--card_height`, and `--card_nam
 python generate_dxf.py single output.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
 ```
 
-For example, to add a 2.5in × 4.5in card on letter paper:
-
-```sh
-python generate_dxf.py single output.dxf --card_width 2.5in --card_height 4.5in --card_name my_card --paper_size letter --save
-```
-
 To add a new paper size, use the `--paper_width`, `--paper_height`, and `--paper_name` options. `<paper width>` is the shorter side and `<paper height>` is the longer side.
 
 ```sh
 python generate_dxf.py single output.dxf --card_size <card size> --paper_width <paper width> --paper_height <paper height> --paper_name <paper name> --save
-```
-
-For example, to add A5 paper for standard cards:
-
-```sh
-python generate_dxf.py single output.dxf --card_size standard --paper_width 148mm --paper_height 210mm --paper_name a5 --save
 ```
 
 Both metric (`mm`) and imperial (`in`) units are accepted.
@@ -117,7 +105,7 @@ The DXF files are written to:
 - `cutting_templates/dxf/` - Default layouts with the standard 10mm registration mark inset
 - `cutting_templates/borderless/dxf/` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
 
-The file names have the format `<paper size>-<card size>-v<version>.dxf`, for example `letter-my_card-v1.dxf`. Borderless file names have `-borderless` before the version, for example `letter-my_card-borderless-v1.dxf`.
+The file names have the format `<paper size>-<card size>-v<version>.dxf`, for example `letter-standard-v6.dxf`. Borderless file names have `-borderless` before the version, for example `letter-standard-borderless-v2.dxf`.
 
 {{% /steps %}}
 
