@@ -77,14 +77,12 @@ python generate_dxf.py single cutting_templates/dxf/<paper name>-<card size>-v1.
 
 Both metric (`mm`) and imperial (`in`) units are accepted.
 
-The first argument is the DXF file to write. Use the folder and file name format that the project uses:
+The first argument is the DXF file to write. The project's DXF files use this folder and file name format:
 
 - `cutting_templates/dxf/<paper size>-<card size>-v<version>.dxf` - Default layouts with the standard 10mm registration mark inset
 - `cutting_templates/borderless/dxf/<paper size>-<card size>-borderless-v<version>.dxf` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
 
-A new layout always starts at version 1. [`dxf_to_studio3.py batch`]({{% ref "dxf_to_studio3.md" %}}) finds the layout of each DXF file from its name, so keep this format.
-
-Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless` and a borderless file name. To support more paper sizes, run the command again with each `--paper_size`.
+Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless`. To support more paper sizes, run the command again with each `--paper_size`.
 
 ### Generate the DXF files for existing layouts
 
