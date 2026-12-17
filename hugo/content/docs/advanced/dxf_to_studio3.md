@@ -3,10 +3,12 @@ title: 'dxf_to_studio3.py'
 weight: 5
 ---
 
-`dxf_to_studio3.py` converts DXF cutting paths into Silhouette Studio `.studio3` cutting templates. It controls the mouse and keyboard to do the steps in Silhouette Studio that you would otherwise do manually. To learn how it fits into making a new cutting template, see [Create Templates]({{% ref "../../miscellaneous/template.md" %}}).
+`dxf_to_studio3.py` converts DXF cutting paths into Silhouette Studio `.studio3` cutting templates. It controls the mouse and keyboard to do the steps in Silhouette Studio that you would otherwise do manually.
+
+To learn how it fits into making a new cutting template, see [Create Templates]({{% ref "../../miscellaneous/template.md" %}}).
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` only works on Windows, and it needs Silhouette Studio. By default, it starts Silhouette Studio from `C:\Program Files\Silhouette America\Silhouette Studio\Silhouette Studio.exe`. If yours is somewhere else, use the `--studio_path` option.
+> `dxf_to_studio3.py` only works on Windows, and it needs Silhouette Studio. By default, it starts Silhouette Studio from `C:\Program Files\Silhouette America\Silhouette Studio\Silhouette Studio.exe`. Otherwise, use the `--studio_path` option.
 
 ## Basic Usage
 
@@ -20,9 +22,7 @@ Create and start your virtual Python environment and install Python dependencies
 
 `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) at a display scale of 100% and a display resolution of 1920×1080.
 
-If the script clicks on the wrong places, you need to calibrate and record new positions.
-
-To calibrate, run the following.
+If the script clicks on the wrong places, you need to calibrate and record new positions. To calibrate, run the following.
 
 ```sh
 python dxf_to_studio3.py calibrate
@@ -36,7 +36,7 @@ The command starts Silhouette Studio in a 1920×1080 window and asks which versi
 
 To skip an element and keep its saved position, type `s` and press Enter. To go back to the previous element, type `b` and press Enter. To stop, press `Ctrl+C`. You can then choose to save the positions that you recorded so far.
 
-The positions are saved to `assets/gui_coordinates.json`, relative to the top-left corner of the Silhouette Studio window.
+The positions are saved to `assets/gui_coordinates.json`.
 
 ### Convert the DXF files
 
@@ -48,7 +48,7 @@ The positions are saved to `assets/gui_coordinates.json`, relative to the top-le
 python dxf_to_studio3.py batch --unit mm --new
 ```
 
-The `batch` command converts the DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. With `--new`, it only converts the files that don't have a `.studio3` file yet. It reads the layout of each file from `layouts.json`, so you don't need to give it any layout values.
+The `batch` command converts the DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. With `--new`, it only converts the files that don't have a `.studio3` file yet.
 
 Each template is saved with the same name as its DXF file, in `cutting_templates/` (default layouts) or `cutting_templates/borderless/` (borderless layouts).
 
@@ -68,21 +68,15 @@ The `single` command doesn't read the layout from `layouts.json`, so replace the
 
 - `<paper size>`: The paper size, for example `letter`
 - `<orientation>`: The layout's `orientation`, `landscape` or `portrait`
-- `<registration length>`: The layout's registration `length` in millimeters, for example `8.04`. If it's over 20mm, Silhouette Studio uses its maximum of 20mm, which is also the longest mark that `create_pdf.py` prints.
+- `<registration length>`: The layout's registration `length` in millimeters. If it's over 20mm, Silhouette Studio uses its maximum of 20mm.
 
-`generate_dxf.py` saved these values in `layouts.json` when it added the layout.
+[`generate_dxf.py`]({{% ref "generate_dxf.md" %}}) saved these values in `layouts.json` when it added the layout.
 
 Keep the other options as they are:
 
 - `--unit mm`: All values are in millimeters. Silhouette Studio must also be set to millimeters.
 - `--registration`: Adds registration marks to the template.
-- `--reg_thickness 1` and `--reg_inset 10`: The thickness and inset of the registration marks that `create_pdf.py` prints.
-
-For example, for standard cards on letter paper:
-
-```sh
-python dxf_to_studio3.py single cutting_templates/dxf/letter-standard-v6.dxf cutting_templates/letter-standard-v6.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8.04 --reg_thickness 1 --reg_inset 10
-```
+- `--reg_thickness 1` and `--reg_inset 10`: The thickness and inset of the registration marks that [`create_pdf.py`]({{% ref "../create.md" %}}) prints.
 
 {{< /tab >}}
 

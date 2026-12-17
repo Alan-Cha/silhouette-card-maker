@@ -61,29 +61,34 @@ This lists the card sizes and paper sizes in `layouts.json`, with their dimensio
 }
 ```
 
-You can edit the JSON manually, but it is easier to use the `single` command with the `--save` option. It calculates the layout and adds the new entries for you.
+You can edit the JSON manually, but it is easier to use the `single` command with the `--save` option. It calculates the layout, adds the new entries for you, and writes the DXF file for the layout.
 
 To add a new card size, use the `--card_width`, `--card_height`, and `--card_name` options.
 
 ```sh
-python generate_dxf.py single output.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
+python generate_dxf.py single cutting_templates/dxf/<paper size>-<card name>-v1.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
 ```
 
 To add a new paper size, use the `--paper_width`, `--paper_height`, and `--paper_name` options. `<paper width>` is the shorter side and `<paper height>` is the longer side.
 
 ```sh
-python generate_dxf.py single output.dxf --card_size <card size> --paper_width <paper width> --paper_height <paper height> --paper_name <paper name> --save
+python generate_dxf.py single cutting_templates/dxf/<paper name>-<card size>-v1.dxf --card_size <card size> --paper_width <paper width> --paper_height <paper height> --paper_name <paper name> --save
 ```
 
 Both metric (`mm`) and imperial (`in`) units are accepted.
 
-Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless`. To support more paper sizes, run the command again with each `--paper_size`.
+The first argument is the DXF file to write. Use the folder and file name format that the project uses:
 
-The command also writes a DXF file to `output.dxf`. You don't need it, because the next step writes the DXF files with the names that the project uses.
+- `cutting_templates/dxf/<paper size>-<card size>-v<version>.dxf` - Default layouts with the standard 10mm registration mark inset
+- `cutting_templates/borderless/dxf/<paper size>-<card size>-borderless-v<version>.dxf` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
 
-### Generate the DXF files
+A new layout always starts at version 1. [`dxf_to_studio3.py batch`]({{% ref "dxf_to_studio3.md" %}}) finds the layout of each DXF file from its name, so keep this format.
 
-Use the `batch` command to generate a DXF file for each layout that doesn't have one yet.
+Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless` and a borderless file name. To support more paper sizes, run the command again with each `--paper_size`.
+
+### Generate the DXF files for existing layouts
+
+Use the `batch` command to generate a DXF file for each layout in `layouts.json` that doesn't have one yet. The DXF files are not part of the repository, so in a new copy of the repository, this generates the DXF files for every layout.
 
 ```sh
 python generate_dxf.py batch
@@ -101,11 +106,7 @@ To find the orientation that fits the most cards on each sheet, use `--optimize`
 python generate_dxf.py batch --optimize
 ```
 
-The DXF files are written to:
-- `cutting_templates/dxf/` - Default layouts with the standard 10mm registration mark inset
-- `cutting_templates/borderless/dxf/` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
-
-The file names have the format `<paper size>-<card size>-v<version>.dxf`, for example `letter-standard-v6.dxf`. Borderless file names have `-borderless` before the version, for example `letter-standard-borderless-v2.dxf`.
+The DXF files use the folders and file names from [Add a layout](#add-a-layout), for example `cutting_templates/dxf/letter-standard-v6.dxf` and `cutting_templates/borderless/dxf/letter-standard-borderless-v2.dxf`.
 
 {{% /steps %}}
 
