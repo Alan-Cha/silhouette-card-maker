@@ -105,11 +105,11 @@ The file names have the format `<paper size>-<card size>-v<version>.dxf`, for ex
 
 ### Convert the DXF to a `.studio3` template
 
-You can convert the DXF files in Silhouette Studio by hand, or let `dxf_to_studio3.py` do it for you. The automatic conversion only works on Windows, and you might need to calibrate it first.
+You can convert the DXF files in Silhouette Studio manually, or let `dxf_to_studio3.py` do it automatically. The automatic conversion only works on Windows.
 
 {{< tabs >}}
 
-{{< tab name="By hand" >}}
+{{< tab name="Manual" >}}
 
 1. **Set the DXF import preference**
 
@@ -160,15 +160,16 @@ You can convert the DXF files in Silhouette Studio by hand, or let `dxf_to_studi
 
 {{< /tab >}}
 
-{{< tab name="Automatically (Windows only)" >}}
+{{< tab name="Automatic (Windows only)" >}}
 
-`dxf_to_studio3.py` does the steps from the **By hand** tab for you. It controls the mouse and keyboard in Silhouette Studio, so it uses a calibration file to know where each button is on the screen.
+> [!IMPORTANT]
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with Silhouette Studio 5.0.402ss on Windows, with a display scale of 100% and a display resolution of at least 1920×1080. If your setup is different, or the script clicks in the wrong places, calibrate it first.
 
-**Check the calibration**
+`dxf_to_studio3.py` does the steps from the **Manual** tab for you.
 
-A calibration file is included at [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json). It was made with Silhouette Studio 5.0.402ss on Windows, with a display scale of 100% and a display resolution of at least 1920×1080. If your setup is the same, you can go to the next part.
+**Calibrate**
 
-If your setup is different, or the conversion clicks in the wrong places, calibrate again.
+Only do this if your setup is different from the setup in the callout above.
 
 ```sh
 python dxf_to_studio3.py calibrate
@@ -184,7 +185,7 @@ python dxf_to_studio3.py batch --unit mm --new
 
 The `batch` command converts the DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. For each file, it uses `layouts.json` to set the page size, the orientation, and the registration marks.
 
-- `--unit` (required): `mm` or `in`, to match the unit setting in Silhouette Studio.
+- `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
 - `--new`: Only convert DXF files that don't have a `.studio3` file yet. Without this option, all DXF files are converted.
 - `--dry_run`: Show the files that would be converted, without starting Silhouette Studio.
 
@@ -194,18 +195,18 @@ The `.studio3` files are written to `cutting_templates/` (default layouts) and `
 
 **Convert a single file**
 
-To convert one DXF file, use the `single` command. This example uses the values for standard cards on letter paper.
+To convert one DXF file, use the `single` command. This example uses the values for standard cards on letter paper, in millimeters (`--unit mm`). `8.04` is the registration `length` of the `letter` and `standard` layout in `layouts.json`.
 
 ```sh
 python dxf_to_studio3.py single input.dxf output.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8.04 --reg_thickness 1 --reg_inset 10
 ```
 
-Unlike `batch`, the `single` command only reads the paper size from `layouts.json`. Give it the orientation and the registration marks yourself, with the same values that you would use by hand.
+Unlike `batch`, the `single` command only reads the paper size from `layouts.json`. Give it the orientation and the registration marks yourself, with the same values as in the **Manual** tab.
 
-- `--unit` (required): Unit for the registration mark values, `mm` or `in`
+- `--unit` (required): `mm` or `in`, the unit for the page size and the registration mark values. It must match the unit that Silhouette Studio is set to.
 - `--paper_size`: Paper size from `layouts.json` (default: `letter`)
 - `--orientation`: `landscape` or `portrait` (default: `landscape`)
-- `--registration`: Add registration marks. Without this option, the template has no registration marks.
+- `--registration`: Turn on registration marks in the template and set their size. Without this option, the script doesn't change the registration mark settings, so the template has no registration marks.
 - `--reg_length`, `--reg_thickness`, `--reg_inset`: Registration mark dimensions in the specified unit (default: `0`, the minimum that Silhouette Studio allows)
 
 The `single` command doesn't enlarge the page for borderless templates, so use the `batch` command for those.
