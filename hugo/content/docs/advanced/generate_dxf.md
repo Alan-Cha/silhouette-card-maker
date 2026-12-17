@@ -63,13 +63,25 @@ This lists the card sizes and paper sizes in `layouts.json`, with their dimensio
 
 You can edit the JSON manually, but it is easier to use the `single` command with the `--save` option. It calculates the layout and adds the new entries for you.
 
-To add a new card size, use the `--card_width`, `--card_height`, and `--card_name` options. For example, to add a 2.5in × 4.5in card on letter paper:
+To add a new card size, use the `--card_width`, `--card_height`, and `--card_name` options.
+
+```sh
+python generate_dxf.py single output.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
+```
+
+For example, to add a 2.5in × 4.5in card on letter paper:
 
 ```sh
 python generate_dxf.py single output.dxf --card_width 2.5in --card_height 4.5in --card_name my_card --paper_size letter --save
 ```
 
-To add a new paper size, use the `--paper_width`, `--paper_height`, and `--paper_name` options. `--paper_width` is the shorter side and `--paper_height` is the longer side. For example, to add A5 paper for standard cards:
+To add a new paper size, use the `--paper_width`, `--paper_height`, and `--paper_name` options. `<paper width>` is the shorter side and `<paper height>` is the longer side.
+
+```sh
+python generate_dxf.py single output.dxf --card_size <card size> --paper_width <paper width> --paper_height <paper height> --paper_name <paper name> --save
+```
+
+For example, to add A5 paper for standard cards:
 
 ```sh
 python generate_dxf.py single output.dxf --card_size standard --paper_width 148mm --paper_height 210mm --paper_name a5 --save
