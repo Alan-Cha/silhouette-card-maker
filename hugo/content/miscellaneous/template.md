@@ -7,11 +7,7 @@ This project already supports many [cutting templates]({{% ref "../docs/create.m
 
 Before a cutting template can be used, its card size, paper size, and layout must exist in [`assets/layouts.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/layouts.json). This is the source of truth for all card and paper sizes — `create_pdf.py` reads it to place registration marks and lay out the card grid, so a template without a matching entry won't work.
 
-To see the card and paper sizes that already exist, run the following.
-
-```sh
-python generate_dxf.py list
-```
+This guide uses [`generate_dxf.py`]({{% ref "../docs/advanced/generate_dxf.md" %}}) and [`dxf_to_studio3.py`]({{% ref "../docs/advanced/dxf_to_studio3.md" %}}). See their pages for more details and all of their options.
 
 ## Instructions
 
@@ -19,93 +15,29 @@ python generate_dxf.py list
 
 ### Add your size to `layouts.json`
 
-`layouts.json` has three sections:
+To check which sizes already exist, run `python generate_dxf.py list`.
 
-- `card_sizes`: The width and height of each card. A card can also have a corner `radius`. The default is `3mm`.
-- `paper_sizes`: The width and height of each paper. Paper is stored in landscape, so the `width` is the longer side.
-- `layouts`: One entry for each paper size and card size, for each variant (`default` and `borderless`). An entry has the page orientation, the template version, the number of rows and columns, and the registration mark length.
-
-```json
-{
-    "card_sizes": {
-        "domino": {
-            "width": "1.75in",
-            "height": "3.5in"
-        }
-    },
-    "paper_sizes": {
-        "letter": {
-            "width": "11in",
-            "height": "8.5in"
-        }
-    },
-    "layouts": {
-        "letter": {
-            "domino": {
-                "default": {
-                    "orientation": "landscape",
-                    "version": 3,
-                    "num_rows": 2,
-                    "num_cols": 5,
-                    "registration": {
-                        "length": "14.82mm"
-                    }
-                }
-            }
-        }
-    }
-}
-```
-
-You can edit the JSON manually, but it is easier to let `generate_dxf.py` do it. Use the `single` command with the `--save` option, and it calculates the layout and adds the new entries for you.
-
-To add a new card size, use the `--card_width`, `--card_height`, and `--card_name` options. For example, to add a 2.5in × 4in card on letter paper:
+Use `generate_dxf.py` to add your card size and its layout to `layouts.json`. For example, to add a 2.5in × 4.5in card on letter paper:
 
 ```sh
-python generate_dxf.py single output.dxf --card_width 2.5in --card_height 4in --card_name my_card --paper_size letter --save
+python generate_dxf.py single output.dxf --card_width 2.5in --card_height 4.5in --card_name my_card --paper_size letter --save
 ```
 
-To add a new paper size, use the `--paper_width`, `--paper_height`, and `--paper_name` options. `--paper_width` is the shorter side and `--paper_height` is the longer side. For example, to add A5 paper for standard cards:
+`generate_dxf.py` calculates the layout and saves it in `layouts.json`, with the page `orientation` and the registration mark `length`. For this card, they are `portrait` and `13.46mm`. You need them if you convert the template manually or one file at a time.
 
-```sh
-python generate_dxf.py single output.dxf --card_size standard --paper_width 148mm --paper_height 210mm --paper_name a5 --save
-```
-
-Both metric (`mm`) and imperial (`in`) units are accepted.
-
-Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless`. To support more paper sizes, run the command again with each `--paper_size`.
-
-The command also writes a DXF file to `output.dxf`. You don't need it, because the next step writes the DXF files with the names that the project uses.
+To add a new paper size or a borderless layout, see [Add a layout]({{% ref "../docs/advanced/generate_dxf.md#add-a-layout" %}}).
 
 ### Generate the DXF files
-
-Use the `batch` command to generate a DXF file for each layout that doesn't have one yet.
 
 ```sh
 python generate_dxf.py batch
 ```
 
-To regenerate the DXF files for all layouts, use `--all`.
-
-```sh
-python generate_dxf.py batch --all
-```
-
-To find the orientation that fits the most cards on each sheet, use `--optimize`. This option checks every layout, not only yours. When a layout's orientation, rows, or columns change, its version goes up. You usually don't need this option to add a new size.
-
-```sh
-python generate_dxf.py batch --optimize
-```
-
-The DXF files are written to:
-- `cutting_templates/dxf/` - Default layouts with the standard 10mm registration mark inset
-- `cutting_templates/borderless/dxf/` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
-
-The file names have the format `<paper size>-<card size>-v<version>.dxf`, for example `letter-my_card-v1.dxf`. Borderless file names have `-borderless` before the version, for example `letter-my_card-borderless-v1.dxf`.
+This generates a DXF file for each layout that doesn't have one yet. For the example, it writes `cutting_templates/dxf/letter-my_card-v1.dxf`. Borderless DXF files go to `cutting_templates/borderless/dxf/`.
 
 ### Convert the DXF to a `.studio3` template
 
-You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studio3.py` convert one file or all of them automatically. The automatic conversion only works on Windows.
+You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studio3.py` convert one file or all new files automatically. The automatic conversion only works on Windows.
 
 {{< tabs >}}
 
@@ -163,80 +95,42 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 {{< tab name="Automatic single (Windows)" >}}
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with a display scale of 100% and a display resolution of exactly 1920×1080. You can try the saved positions with a different setup, but your results may vary. If the script clicks in the wrong places, calibrate it (step 1).
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of exactly 1920×1080. If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
 
-The `single` command of `dxf_to_studio3.py` does the steps from the **Manual single** tab for you, for one DXF file.
-
-1. **Calibrate (optional)**
-
-    Only do this if your display setup is different from the setup in the callout above, or if the script clicks in the wrong places.
+1. **Run the script**
 
     ```sh
-    python dxf_to_studio3.py calibrate
+    python dxf_to_studio3.py single cutting_templates/dxf/letter-my_card-v1.dxf cutting_templates/letter-my_card-v1.studio3 --unit mm --paper_size letter --orientation portrait --registration --reg_length 13 --reg_thickness 1 --reg_inset 10
     ```
 
-    Silhouette Studio opens and guides you through each UI element. Hover over the element and press Enter to record its position. The calibration is saved to `assets/gui_coordinates.json`.
+    For your own layout, change `--paper_size`, `--orientation`, and `--reg_length` to the values from step 1, with the length rounded to millimeters. Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters. To learn what each option does, see [Convert the DXF files]({{% ref "../docs/advanced/dxf_to_studio3.md#convert-the-dxf-files" %}}).
 
-2. **Look up the layout**
+2. **Wait for the conversion**
 
-    The `single` command only reads the paper size from `layouts.json`, so look up the layout's `orientation` and registration `length` in `layouts.json` yourself. For example, the `letter` and `standard` layout is `landscape`, and its registration length is `8.04mm`.
+    The script opens Silhouette Studio and does the steps from the **Manual single** tab. Don't use the mouse or keyboard while it runs. To stop it, move the mouse to the top-left corner of the screen.
 
-3. **Convert the file**
-
-    ```sh
-    python dxf_to_studio3.py single input.dxf output.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8 --reg_thickness 1 --reg_inset 10
-    ```
-
-    This example converts a template for standard cards on letter paper. The values are in millimeters, and `8` is the registration length of the layout, rounded.
-
-    - `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
-    - `--paper_size`: Paper size from `layouts.json` (default: `letter`)
-    - `--orientation`: `landscape` or `portrait` (default: `landscape`)
-    - `--registration`: Turn on registration marks in the template and set their size. Without this option, the script doesn't change the registration mark settings, so the template has no registration marks.
-    - `--reg_length`, `--reg_thickness`, `--reg_inset`: Registration mark dimensions in the specified unit (default: `0`, the minimum that Silhouette Studio allows)
-    - `--borderless`: Make a borderless template. The page is 13mm larger in width and height, the same as in the **Manual single** tab.
-
-    Don't use the mouse or keyboard while the conversion runs. To stop it, move the mouse to the top-left corner of the screen.
+    When it's done, the template is saved as `cutting_templates/letter-my_card-v1.studio3`.
 
 {{< /tab >}}
 
 {{< tab name="Automatic batch (Windows)" >}}
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and it clicks each button at a saved position on the screen. The saved positions in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) were recorded with a display scale of 100% and a display resolution of exactly 1920×1080. You can try the saved positions with a different setup, but your results may vary. If the script clicks in the wrong places, calibrate it (step 1).
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of exactly 1920×1080. If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
 
-The `batch` command of `dxf_to_studio3.py` does the steps from the **Manual single** tab for you, for all DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. For each file, it reads the layout from `layouts.json` to set the page size, the orientation, and the registration marks, and it enlarges the page for borderless templates.
-
-1. **Calibrate (optional)**
-
-    Only do this if your display setup is different from the setup in the callout above, or if the script clicks in the wrong places.
-
-    ```sh
-    python dxf_to_studio3.py calibrate
-    ```
-
-    Silhouette Studio opens and guides you through each UI element. Hover over the element and press Enter to record its position. The calibration is saved to `assets/gui_coordinates.json`.
-
-2. **Check which files will be converted**
-
-    ```sh
-    python dxf_to_studio3.py batch --unit mm --new --dry_run
-    ```
-
-    With `--dry_run`, the command lists the files that it would convert, with the orientation, page size, and registration mark length of each file. It doesn't start Silhouette Studio.
-
-3. **Convert the files**
+1. **Run the script**
 
     ```sh
     python dxf_to_studio3.py batch --unit mm --new
     ```
 
-    - `--unit` (required): `mm` or `in`. The script types page sizes and registration mark sizes into Silhouette Studio in this unit, so it must match the unit that Silhouette Studio is set to.
-    - `--new`: Only convert DXF files that don't have a `.studio3` file yet. Without this option, all DXF files are converted.
+    This converts every DXF file that doesn't have a `.studio3` file yet. It reads each layout from `layouts.json`, so you don't need to give it any layout values. Make sure that Silhouette Studio is set to millimeters. To see which files it would convert first, add `--dry_run`.
 
-    Don't use the mouse or keyboard while the conversion runs. To stop it, move the mouse to the top-left corner of the screen.
+2. **Wait for the conversion**
 
-    The `.studio3` files are written to `cutting_templates/` (default layouts) and `cutting_templates/borderless/` (borderless layouts).
+    The script opens Silhouette Studio and does the steps from the **Manual single** tab for each file. Don't use the mouse or keyboard while it runs. To stop it, move the mouse to the top-left corner of the screen.
+
+    When it's done, the templates are saved in `cutting_templates/` and `cutting_templates/borderless/`, with the same names as the DXF files. For the example, the template is `cutting_templates/letter-my_card-v1.studio3`.
 
 {{< /tab >}}
 
