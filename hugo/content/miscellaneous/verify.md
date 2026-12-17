@@ -3,7 +3,7 @@ title: 'Verify Templates'
 weight: 20
 ---
 
-If you wanted to manually verify the alignment of the PDF against the cutting template, here's how you'd do it.
+If you want to manually verify the alignment of the PDF against the cutting template, here's how you'd do it.
 
 ## Instructions
 
