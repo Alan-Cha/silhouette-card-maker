@@ -520,9 +520,13 @@ Options:
 
 ### Usage
 
+Run the script from the root directory, which is the directory that contains the `game/` directory.
+
 ```sh
 python clean_up.py
 ```
+
+`clean_up.py` deletes all files and folders in `game/front/` and `game/double_sided/`, not only images. The `EMPTY.md` files stay. The deleted files are not moved to the trash, so you can't get them back. `game/back/`, `game/decklist/`, and `game/output/` don't change.
 
 ## Donate
 
