@@ -95,7 +95,7 @@ You can convert one DXF file manually in Silhouette Studio, or let [`dxf_to_stud
     Replace the placeholders:
 
     - `<DXF file>`: The DXF file from [Add your size and generate the DXF file](#add-your-size-and-generate-the-dxf-file)
-    - `<template file>`: The `.studio3` file to save the template to. Save it in `cutting_templates/`, with the same name as the DXF file.
+    - `<template file>`: The `.studio3` file to save the template to. Save it in `cutting_templates/`.
     - `<paper size>`, `<orientation>`, and `<registration length>`: The values from [Add your size and generate the DXF file](#add-your-size-and-generate-the-dxf-file).
 
     Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters.
