@@ -18,7 +18,9 @@ Create and start your virtual Python environment and install Python dependencies
 
 ### Check the calibration
 
-`dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) at a display scale of 100% and a display resolution of exactly 1920×1080. If the script clicks on the wrong places, you need to calibrate and record new positions.
+`dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in [`assets/gui_coordinates.json`](https://github.com/Alan-Cha/silhouette-card-maker/blob/main/assets/gui_coordinates.json) at a display scale of 100% and a display resolution of 1920×1080.
+
+If the script clicks on the wrong places, you need to calibrate and record new positions.
 
 To calibrate, run the following.
 
@@ -57,7 +59,7 @@ To see which files would be converted, without starting Silhouette Studio, add `
 {{< tab name="One file" >}}
 
 ```sh
-python dxf_to_studio3.py single cutting_templates/dxf/letter-standard-v6.dxf cutting_templates/letter-standard-v6.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8 --reg_thickness 1 --reg_inset 10
+python dxf_to_studio3.py single cutting_templates/dxf/letter-standard-v6.dxf cutting_templates/letter-standard-v6.studio3 --unit mm --paper_size letter --orientation landscape --registration --reg_length 8.04 --reg_thickness 1 --reg_inset 10
 ```
 
 The `single` command converts the DXF file in the first path, and saves the template to the second path.
@@ -66,7 +68,7 @@ The `single` command doesn't read the layout from `layouts.json`, so give it the
 
 - `--paper_size`: The paper size, for example `letter`
 - `--orientation`: The layout's `orientation`, `landscape` or `portrait`
-- `--reg_length`: The layout's registration `length` in millimeters, rounded, for example `8` for `8.04mm`. `create_pdf.py` prints marks that are at most 20mm long, so use `20` if the length is larger.
+- `--reg_length`: The layout's registration `length` in millimeters, for example `8.04`. `create_pdf.py` prints marks that are at most 20mm long, so use `20` if the length is larger.
 
 `generate_dxf.py` saved these values in `layouts.json` when it added the layout.
 
