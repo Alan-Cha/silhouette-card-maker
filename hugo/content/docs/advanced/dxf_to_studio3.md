@@ -50,7 +50,7 @@ python dxf_to_studio3.py batch --unit mm --new
 
 The `batch` command converts the DXF files in `cutting_templates/dxf/` and `cutting_templates/borderless/dxf/`. With `--new`, it only converts the files that don't have a `.studio3` file yet.
 
-`batch` finds the layout of each file from its name, so it's best practice to follow the [naming convention]({{% ref "generate_dxf.md#add-a-layout" %}}) of `generate_dxf.py`. For a file with any other name, it uses letter paper, landscape, and the minimum registration mark length, even if they don't match the layout.
+It's best practice to follow the [naming convention]({{% ref "generate_dxf.md#add-a-layout" %}}) of `generate_dxf.py`, as `batch` depends on it.
 
 Each template is saved with the same name as its DXF file, in `cutting_templates/` (default layouts) or `cutting_templates/borderless/` (borderless layouts).
 

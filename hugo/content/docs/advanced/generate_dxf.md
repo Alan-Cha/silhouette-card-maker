@@ -82,7 +82,7 @@ The first argument is the DXF file to write. The project's DXF files use this fo
 - `cutting_templates/dxf/<paper size>-<card size>-v<version>.dxf` - Default layouts with the standard 10mm registration mark inset
 - `cutting_templates/borderless/dxf/<paper size>-<card size>-borderless-v<version>.dxf` - Borderless layouts with a 3.5mm registration mark inset for tighter spacing
 
-It's best practice to follow this naming convention. [`dxf_to_studio3.py batch`]({{% ref "dxf_to_studio3.md" %}}) finds the layout of each DXF file from its name. For a file with any other name, it uses letter paper, landscape, and the minimum registration mark length, even if they don't match the layout.
+It's best practice to follow this naming convention, as other tools depend on it.
 
 Each command saves one layout: one card size on one paper size. To also save the borderless layout, run the command again with `--variant borderless`. To support more paper sizes, run the command again with each `--paper_size`.
 
