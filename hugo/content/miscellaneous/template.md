@@ -80,7 +80,7 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 
     Click the **Print & Cut** icon in the left sidebar. Enable the **registration marks** checkbox. Use the same registration marks that `create_pdf.py` prints:
 
-    - **Length**: The layout's registration `length` in `layouts.json`. `create_pdf.py` prints marks that are at most 20mm long, so use 20mm if the value is larger.
+    - **Length**: The layout's registration `length` in `layouts.json`. If it's over 20mm, Silhouette Studio uses its maximum of 20mm, which is also the longest mark that `create_pdf.py` prints.
     - **Thickness**: 1mm
     - **Inset**: 10mm, the minimum. For a borderless template, the larger page from **Set up the page** makes this a 3.5mm inset on your paper.
 
@@ -109,7 +109,7 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 
     - `<DXF file>`: The DXF file from [Generate the DXF files](#generate-the-dxf-files)
     - `<template file>`: The `.studio3` file to save the template to. Save it in `cutting_templates/`, with the same name as the DXF file.
-    - `<paper size>`, `<orientation>`, and `<registration length>`: The values from [Add your size to `layouts.json`](#add-your-size-to-layoutsjson). Leave out the `mm` from the registration length, and use `20` if it's larger.
+    - `<paper size>`, `<orientation>`, and `<registration length>`: The values from [Add your size to `layouts.json`](#add-your-size-to-layoutsjson). Leave out the `mm` from the registration length.
 
     Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters. To learn what each option does, see [Convert the DXF files]({{% ref "../docs/advanced/dxf_to_studio3.md#convert-the-dxf-files" %}}).
 
