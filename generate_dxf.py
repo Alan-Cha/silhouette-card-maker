@@ -117,7 +117,7 @@ def generate_single_dxf(
     )
 
     num_cards = num_cols * num_rows
-    print(f"  {paper_size} + {card_size} ({variant}): {num_cols}x{num_rows} ({num_cards} cards), max_length={computed.max_length_mm}mm -> {output_file}")
+    print(f"  {paper_size} + {card_size} ({variant.value}): {num_cols}x{num_rows} ({num_cards} cards), orientation={orientation.value}, max_length={computed.max_length_mm}mm -> {output_file}")
     return num_cols, num_rows, computed.max_length_mm
 
 
@@ -273,7 +273,7 @@ def single(output_file, paper_size, card_size, card_height, card_width, card_rad
     )
 
     num_cards = num_cols * num_rows
-    print(f"  {paper_label} + {card_label} ({variant}): {num_cols}x{num_rows} ({num_cards} cards), max_length={computed.max_length_mm}mm -> {output_path}")
+    print(f"  {paper_label} + {card_label} ({variant}): {num_cols}x{num_rows} ({num_cards} cards), orientation={resolved_orientation.value}, max_length={computed.max_length_mm}mm -> {output_path}")
 
     if save:
         # Prefer the extra file that already defines this card size (or, failing that, this
@@ -531,7 +531,7 @@ def generate_all_optimized(config: LayoutConfig, out: Path):
                             preferred=preferred,
                         )
                     except ValueError:
-                        print(f"  {paper_size} + {card_size} ({variant}): no valid layout in either orientation, skipping")
+                        print(f"  {paper_size} + {card_size} ({variant.value}): no valid layout in either orientation, skipping")
                         continue
 
                     best_count = len(best_computed.x_pos) * len(best_computed.y_pos)
@@ -568,7 +568,7 @@ def generate_all_optimized(config: LayoutConfig, out: Path):
                         output_path=str(output_file),
                     )
 
-                    print(f"  {paper_size} + {card_size} ({variant}): {num_cols}x{num_rows} ({best_count} cards), max_length={best_computed.max_length_mm}mm -> {output_file}")
+                    print(f"  {paper_size} + {card_size} ({variant.value}): {num_cols}x{num_rows} ({best_count} cards), orientation={best_orientation.value}, max_length={best_computed.max_length_mm}mm -> {output_file}")
                     generated += 1
 
                 except Exception as e:
