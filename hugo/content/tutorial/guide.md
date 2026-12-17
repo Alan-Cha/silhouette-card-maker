@@ -225,7 +225,7 @@ This will create a PDF for `a4` paper size and `standard` card size. The default
 {{< /tabs >}}
 
 > [!TIP]
-> `create_pdf.py` supports many **paper and card sizes** such as `poker`, `bridge`, `tarot`, and even `business` cards. To see all paper and card sizes, see [here](https://alan-cha.github.io/silhouette-card-maker/#supported-sizes).
+> [`create_pdf.py`]({{% ref "../docs/create.md" %}}) supports many **paper and card sizes** such as `poker`, `bridge`, `tarot`, and even `business` cards. To see all paper and card sizes, see [here](https://alan-cha.github.io/silhouette-card-maker/#supported-sizes).
 >
 > `create_pdf.py` offers many options including creating **double-sided cards**. To learn more, see [here]({{% ref "../docs/create.md" %}}).
 
