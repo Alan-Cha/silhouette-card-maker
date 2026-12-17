@@ -104,11 +104,31 @@ Then copy and paste the following into Terminal or Powershell.
 python --version
 ```
 
-The command should display the Python version installed on your computer.
+The command should display the Python version installed on your computer, for example `Python 3.13.1`.
 
-If the command does not work, try replacing `python` with `python3`.
+If it shows an error instead, Python may be installed under another command name. Try the other command for your system:
 
-If you don't have Python installed, install it by clicking [here](https://www.python.org/downloads/). In the installer, check the box to **"Add python.exe to PATH"**.
+{{< tabs >}}
+
+  {{< tab name="macOS/Linux" >}}
+```sh
+python3 --version
+```
+  {{< /tab >}}
+  {{< tab name="Windows" >}}
+```powershell
+py --version
+```
+
+> [!TIP]
+> If `python` opened the Microsoft Store or said that Python was not found, and `py` does not work either, Python is not installed yet.
+  {{< /tab >}}
+
+{{< /tabs >}}
+
+If the other command shows the version, use it instead of `python` in the **Upgrade pip** and **Create a Python virtual environment** steps below. For example, run `python3 -m venv venv` or `py -m venv venv`. Once the virtual environment is activated, `python` works on every system, so the rest of the guide uses `python`.
+
+If neither command shows a version, you don't have Python installed. Install it by clicking [here](https://www.python.org/downloads/). In the installer, check the box to **"Add python.exe to PATH"**.
 
 ![Python installer](/images/python_installer.png)
 
