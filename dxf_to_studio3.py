@@ -991,7 +991,7 @@ def cli():
 @click.option("--no_center", is_flag=True, help="Don't center paths to page.")
 @click.option("--registration", is_flag=True, help="Enable registration marks.")
 @click.option("--borderless", is_flag=True, help=f"Borderless template. Enlarges the page by {BORDERLESS_EXPANSION_MM:g}mm in width and height, so the minimum registration mark inset becomes {BORDERLESS_INSET_MM:g}mm on the paper.")
-@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for registration mark values.")
+@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for the page size and registration mark values. Must match the unit setting in Silhouette Studio.")
 @click.option("--reg_length", type=float, default=0, show_default=True, help="Registration mark length. 0 = minimum allowed by Silhouette Studio.")
 @click.option("--reg_thickness", type=float, default=0, show_default=True, help="Registration mark thickness. 0 = minimum allowed by Silhouette Studio.")
 @click.option("--reg_inset", type=float, default=0, show_default=True, help="Registration mark inset. 0 = minimum allowed by Silhouette Studio.")
@@ -1192,7 +1192,7 @@ def calibrate(studio_path):
 
 
 @cli.command()
-@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for registration mark values.")
+@click.option("--unit", type=click.Choice([u.value for u in Unit], case_sensitive=False), required=True, help="Unit for the page size and registration mark values. Must match the unit setting in Silhouette Studio.")
 @click.option("--studio_path", default=DEFAULT_STUDIO_PATH, show_default=True, help="Path to Silhouette Studio executable.")
 @click.option("--action_delay", type=float, default=ACTION_DELAY, show_default=True, help="Delay between UI actions (seconds).")
 @click.option("--calibration_path", type=click.Path(), default=None, help="Path to calibration JSON.")
@@ -1331,6 +1331,9 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
                     borderless=(variant == Variant.BORDERLESS),
                 )
                 converted += 1
+            except pyautogui.FailSafeException:
+                # Moving the mouse to a corner stops the whole batch, not only this file.
+                raise
             except Exception as e:
                 click.echo(f"  Error converting {dxf_file.name}: {e}")
                 errors += 1
@@ -1340,8 +1343,8 @@ def batch(unit, studio_path, action_delay, calibration_path, generate_new, dry_r
 
     except KeyboardInterrupt:
         click.echo("\nAborted by user.")
-    except Exception as e:
-        click.echo(f"\nFail-safe triggered: {e}")
+    except pyautogui.FailSafeException:
+        click.echo("\nAborted - mouse moved to corner.")
     finally:
         try:
             automation.close()
