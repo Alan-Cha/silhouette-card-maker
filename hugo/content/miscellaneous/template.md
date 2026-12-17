@@ -95,15 +95,17 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 {{< tab name="Automatic single (Windows)" >}}
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of exactly 1920×1080. If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of 1920×1080.
+>
+> If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
 
 1. **Run the script**
 
     ```sh
-    python dxf_to_studio3.py single cutting_templates/dxf/letter-my_card-v1.dxf cutting_templates/letter-my_card-v1.studio3 --unit mm --paper_size letter --orientation portrait --registration --reg_length 13 --reg_thickness 1 --reg_inset 10
+    python dxf_to_studio3.py single cutting_templates/dxf/letter-my_card-v1.dxf cutting_templates/letter-my_card-v1.studio3 --unit mm --paper_size letter --orientation portrait --registration --reg_length 13.46 --reg_thickness 1 --reg_inset 10
     ```
 
-    For your own layout, change `--paper_size`, `--orientation`, and `--reg_length` to the values from step 1, with the length rounded to millimeters. Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters. To learn what each option does, see [Convert the DXF files]({{% ref "../docs/advanced/dxf_to_studio3.md#convert-the-dxf-files" %}}).
+    For your own layout, change `--paper_size`, `--orientation`, and `--reg_length` to the values from step 1. Keep the other options as they are, and make sure that Silhouette Studio is set to millimeters. To learn what each option does, see [Convert the DXF files]({{% ref "../docs/advanced/dxf_to_studio3.md#convert-the-dxf-files" %}}).
 
 2. **Wait for the conversion**
 
@@ -116,7 +118,9 @@ You can convert one DXF file manually in Silhouette Studio, or let `dxf_to_studi
 {{< tab name="Automatic batch (Windows)" >}}
 
 > [!IMPORTANT]
-> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of exactly 1920×1080. If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
+> `dxf_to_studio3.py` controls the mouse and keyboard in Silhouette Studio, and clicks on saved positions recorded in `assets/gui_coordinates.json` at a display scale of 100% and a display resolution of 1920×1080.
+>
+> If the script clicks on the wrong places, you need to [calibrate]({{% ref "../docs/advanced/dxf_to_studio3.md#check-the-calibration" %}}) and record new positions.
 
 1. **Run the script**
 
