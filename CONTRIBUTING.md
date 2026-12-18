@@ -45,16 +45,17 @@ Bump the `version` field on any layout you change — this is used by `dxf_to_st
 ### 2. Regenerate DXF templates
 
 ```sh
-python generate_dxf.py --all
+python generate_dxf.py batch --all
 ```
 
-Or for a specific combination:
+To generate one file at a path you choose:
 
 ```sh
-python generate_dxf.py --paper_size letter --card_size poker
+python generate_dxf.py single output.dxf --paper_size letter --card_size poker
 ```
 
-Output goes to `cutting_templates/dxf/`.
+Batch output goes to `cutting_templates/dxf/` for standard templates and
+`cutting_templates/borderless/dxf/` for borderless templates.
 
 ### 3. Convert DXF → `.studio3` (requires Silhouette Studio on Windows)
 
