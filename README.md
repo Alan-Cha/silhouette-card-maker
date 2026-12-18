@@ -455,10 +455,10 @@ Get your offset PDF at `game/output/game_offset.pdf`.
 
 If no square on your calibration sheet matches, then you'll need to create a new calibration sheet with an arbitrary offset. After determining the offset using the offset calibration sheet, you can add the two offsets to determine your true offset.
 
-To create an offset calibration sheet, use the `--pdf_path` option, targeting the calibration sheet of your paper size. For example:
+To create an offset calibration sheet, use the `--pdf_path` option, targeting the calibration sheet of your paper size. Pass `--angle 0` so a previously saved rotation does not affect this translation-only calibration. For example:
 
 ```sh
-python offset_pdf.py --pdf_path calibration/letter-calibration.pdf --x_offset 30 --y_offset -10
+python offset_pdf.py --pdf_path calibration/letter-calibration.pdf --x_offset 30 --y_offset -10 --angle 0
 ```
 
 This will produce `calibration/letter-calibration_offset.pdf`, which is the same as calibration sheet but with an offset of (30, -10).
@@ -471,12 +471,12 @@ Let's say there is a set of a front and back squares and the offset is (5, 5). Y
 (30, -10) + (5, 5) = (35, -5)
 ```
 
-The true offset if (35, -5).
+The true offset is (35, -5).
 
 You can verify this is true by generating an offset calibration sheet using this offset.
 
 ```sh
-python offset_pdf.py --pdf_path calibration/letter-calibration.pdf --x_offset 35 --y_offset -5
+python offset_pdf.py --pdf_path calibration/letter-calibration.pdf --x_offset 35 --y_offset -5 --angle 0
 ```
 
 Print this out and the center set of front and back squares, (0, 0), should be aligned.
