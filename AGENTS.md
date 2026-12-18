@@ -80,7 +80,7 @@ Run by maintainers to regenerate project artifacts. Not needed for normal card-m
 |--------|---------|
 | `generate_calibration.py` | Generate calibration PDFs for all paper sizes |
 | `generate_dxf.py` | Generate DXF cutting templates from `assets/layouts.json` |
-| `dxf_to_studio3.py` | Convert DXF files to Silhouette Studio `.studio3` format; subcommands: `convert` (single file), `batch` (all DXFs), `calibrate` (record UI coordinates) |
+| `dxf_to_studio3.py` | Convert DXF files to Silhouette Studio `.studio3` format; subcommands: `single` (single file), `batch` (all DXFs), `calibrate` (record UI coordinates) |
 | `generate_readme_tables.py` | Regenerate the card/paper size tables in `README.md` and Hugo docs |
 
 ### Internal modules
