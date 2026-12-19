@@ -116,6 +116,8 @@ The [Sorcery: Contested Realm]({{% ref "../plugins/sorcery_contested_realm" %}})
 
 The [Star Wars Unlimited]({{% ref "../plugins/star_wars_unlimited" %}}) plugin supports **Melee**, **Picklist**, and **SWUDB** formats.
 
+The [WIXOSS]({{% ref "../plugins/wixoss" %}}) plugin supports **wixosstcg.eu** format.
+
 ## Double-Sided Cards
 
 By default, all cards share the same card back, the image in `game/back/`. If you want a card with its own unique back, create a double-sided card.
