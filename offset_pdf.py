@@ -3,7 +3,7 @@ import os
 import click
 import pypdfium2 as pdfium
 
-from utilities import load_saved_offset, offset_images, save_offset, save_pdf
+from utilities import UserError, load_saved_offset, offset_images, save_offset, save_pdf
 
 output_directory = os.path.join('game', 'output')
 default_output_pdf_path = os.path.join(output_directory, 'game.pdf')
@@ -18,6 +18,13 @@ default_output_pdf_path = os.path.join(output_directory, 'game.pdf')
 @click.option("--ppi", default=300, type=click.IntRange(min=0), show_default=True, help="Pixels per inch (PPI) when generating offset PDF.")
 
 def offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi):
+    try:
+        _offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi)
+    except UserError as error:
+        raise click.ClickException(str(error)) from error
+
+
+def _offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi):
     new_x_offset = 0
     new_y_offset = 0
     new_angle_offset = 0.0
@@ -49,25 +56,29 @@ def offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi):
 
     try:
         pdf = pdfium.PdfDocument(pdf_path)
+    except FileNotFoundError as error:
+        if os.path.isdir(pdf_path):
+            raise UserError(f'Cannot open PDF "{pdf_path}": the path is a directory.') from error
+        raise UserError(f"Cannot offset nonexistent PDF: {error}") from error
+    except (PermissionError, pdfium.PdfiumError) as error:
+        raise UserError(f'Cannot open PDF "{pdf_path}": {error}') from error
 
-        # Get all the raw page images from the PDF
-        raw_images = []
-        for page_number in range(len(pdf)):
-            print(f"Page {page_number + 1}")
-            page = pdf.get_page(page_number)
-            raw_images.append(page.render(ppi/72).to_pil())
+    # Get all the raw page images from the PDF
+    raw_images = []
+    for page_number in range(len(pdf)):
+        print(f"Page {page_number + 1}")
+        page = pdf.get_page(page_number)
+        raw_images.append(page.render(ppi/72).to_pil())
 
-        # Offset images
-        final_images = offset_images(raw_images, new_x_offset, new_y_offset, ppi, new_angle_offset)
+    # Offset images
+    final_images = offset_images(raw_images, new_x_offset, new_y_offset, ppi, new_angle_offset)
 
-        # The default for output_pdf_path is the original path but with _offset.py appended to the end.
-        if output_pdf_path is None:
-            output_pdf_path = f'{pdf_path.removesuffix(".pdf")}_offset.pdf'
+    # The default for output_pdf_path is the original path but with _offset.py appended to the end.
+    if output_pdf_path is None:
+        output_pdf_path = f'{pdf_path.removesuffix(".pdf")}_offset.pdf'
 
-        save_pdf(final_images, output_pdf_path, resolution=ppi, speed=0, subsampling=0, quality=100)
-        print(f'Offset PDF: {output_pdf_path}')
-    except FileNotFoundError as e:
-        print(f"Cannot offset nonexistent PDF: {e}")
+    save_pdf(final_images, output_pdf_path, resolution=ppi, speed=0, subsampling=0, quality=100)
+    print(f'Offset PDF: {output_pdf_path}')
 
 if __name__ == '__main__':
     offset_pdf()

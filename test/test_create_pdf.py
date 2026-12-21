@@ -15,6 +15,7 @@ from click.testing import CliRunner
 from PIL import Image, ImageChops
 
 from create_pdf import cli
+from offset_pdf import offset_pdf
 from pdf_cases import BACK_DIR, DS_DIR, EXPECTED_DIR, IMAGES_DIR, TEST_CASES
 
 # --- Smoke Test ---
@@ -54,9 +55,51 @@ def test_create_pdf_explains_permission_error():
                 '--double_sided_dir_path', DS_DIR,
                 '--output_path', output_path,
             ])
-        assert result.exit_code != 0
-        assert isinstance(result.exception, PermissionError)
-        assert 'Another program may have the PDF open' in str(result.exception)
+        assert result.exit_code == 1
+        assert result.stderr == (
+            f'Error: Cannot save PDF to "{output_path}" because permission was denied. '
+            'Another program may have the PDF open. Please close the file and try again.\n'
+        )
+
+
+def test_offset_pdf_reports_missing_input(tmp_path):
+    path = tmp_path / 'missing.pdf'
+    result = CliRunner().invoke(offset_pdf, ['--pdf_path', str(path)])
+
+    assert result.exit_code == 1
+    assert result.stderr.startswith('Error: Cannot offset nonexistent PDF:')
+    assert str(path) in result.stderr
+    assert len(result.stderr.splitlines()) == 1
+
+
+def test_offset_pdf_reports_bad_output_path(tmp_path):
+    source = tmp_path / 'source.pdf'
+    Image.new('RGB', (30, 40)).save(source)
+    target = tmp_path / 'missing' / 'offset.pdf'
+    result = CliRunner().invoke(offset_pdf, [
+        '--pdf_path', str(source),
+        '--output_pdf_path', str(target),
+    ])
+
+    assert result.exit_code == 1
+    assert result.stderr.startswith(f'Error: Cannot save PDF to "{target}"')
+    assert len(result.stderr.splitlines()) == 1
+
+
+def test_create_pdf_reports_missing_directory(tmp_path):
+    path = tmp_path / 'front'
+    result = CliRunner().invoke(cli, ['--front_dir_path', str(path)])
+
+    assert result.exit_code == 1
+    assert result.stderr == f'Error: Front image directory path "{path}" is invalid.\n'
+
+
+def test_create_pdf_keeps_unexpected_errors():
+    bug = ValueError('unexpected layout error')
+    with patch('create_pdf.generate_pdf', side_effect=bug):
+        result = CliRunner().invoke(cli)
+
+    assert result.exception is bug
 
 
 # --- Output Image Tests ---

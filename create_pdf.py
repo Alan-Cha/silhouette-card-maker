@@ -2,8 +2,18 @@ import os
 import re
 
 import click
-from utilities import Registration, FitMode, generate_pdf, load_layout_config, get_all_card_size_names, get_all_paper_size_names, get_all_specialty_layout_names
+
 from enums import Orientation
+from utilities import (
+    FitMode,
+    Registration,
+    UserError,
+    generate_pdf,
+    get_all_card_size_names,
+    get_all_paper_size_names,
+    get_all_specialty_layout_names,
+    load_layout_config,
+)
 
 front_directory = os.path.join('game', 'front')
 back_directory = os.path.join('game', 'back')
@@ -84,36 +94,39 @@ def cli(
     show_outline,
     borderless
 ):
-    generate_pdf(
-        front_dir_path,
-        back_dir_path,
-        double_sided_dir_path,
-        output_path,
-        output_images,
-        card_size,
-        paper_size,
-        registration,
-        only_fronts,
-        fit,
-        fit_backs,
-        crop,
-        crop_backs,
-        extend_edges,
-        extend_edges_backs,
-        extend_corners,
-        extend_corners_backs,
-        extend_bleed,
-        extend_bleed_backs,
-        ppi,
-        quality,
-        skip,
-        load_offset,
-        label,
-        show_outline,
-        specialty=specialty,
-        borderless=borderless,
-        registration_orientation_override=registration_orientation,
-    )
+    try:
+        generate_pdf(
+            front_dir_path,
+            back_dir_path,
+            double_sided_dir_path,
+            output_path,
+            output_images,
+            card_size,
+            paper_size,
+            registration,
+            only_fronts,
+            fit,
+            fit_backs,
+            crop,
+            crop_backs,
+            extend_edges,
+            extend_edges_backs,
+            extend_corners,
+            extend_corners_backs,
+            extend_bleed,
+            extend_bleed_backs,
+            ppi,
+            quality,
+            skip,
+            load_offset,
+            label,
+            show_outline,
+            specialty=specialty,
+            borderless=borderless,
+            registration_orientation_override=registration_orientation,
+        )
+    except UserError as error:
+        raise click.ClickException(str(error)) from error
 
 if __name__ == '__main__':
     cli()

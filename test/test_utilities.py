@@ -2088,7 +2088,7 @@ class TestSavePdf:
         pages = [Image.new('RGB', (30, 40), color='white')]
 
         with patch.object(Image.Image, 'save', side_effect=PermissionError(13, 'Permission denied')):
-            with pytest.raises(PermissionError) as error:
+            with pytest.raises(utilities.UserError) as error:
                 save_pdf(pages, output_path)
 
         message = str(error.value)

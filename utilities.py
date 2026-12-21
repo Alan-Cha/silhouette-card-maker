@@ -5,6 +5,7 @@ import math
 import os
 import re
 import sys
+from contextlib import contextmanager
 from enum import Enum
 from glob import escape, glob
 from pathlib import Path
@@ -19,6 +20,20 @@ from pydantic import BaseModel, model_validator
 import page_manager
 import size_convert
 from enums import Orientation, OrientationMode, Registration, Variant
+
+
+class UserError(ValueError):
+    """An input or file problem the user can correct."""
+
+
+@contextmanager
+def _report_path_errors(path: str, action: str):
+    try:
+        yield
+    except (FileNotFoundError, FileExistsError, IsADirectoryError, NotADirectoryError, PermissionError) as error:
+        if error.filename != path:
+            raise
+        raise UserError(f'Cannot {action} "{path}": {error.strerror}') from error
 
 
 def configure_console_encoding() -> None:
@@ -405,7 +420,7 @@ def parse_crop_string(crop_string: str | None, card_width: int, card_height: int
         num = float(crop_string)
         return num, num
 
-    raise ValueError(f"Invalid crop format: '{crop_string}'")
+    raise UserError(f"Invalid crop format: '{crop_string}'")
 
 def parse_dimension_string(dimension_string: str | None, ppi: int) -> int:
     """
@@ -450,7 +465,7 @@ def parse_dimension_string(dimension_string: str | None, ppi: int) -> int:
     if single_match:
         return int(float(dimension_string))
 
-    raise ValueError(f"Invalid dimension format: '{dimension_string}'")
+    raise UserError(f"Invalid dimension format: '{dimension_string}'")
 
 
 def convertInToCrop(crop_in: float, card_width_px: int, card_height_px: int) -> tuple[float, float]:
@@ -466,7 +481,9 @@ def convertInToCrop(crop_in: float, card_width_px: int, card_height_px: int) -> 
 
 def delete_hidden_files_in_directory(path: str):
     if len(path) > 0:
-        for file in os.listdir(path):
+        with _report_path_errors(path, "list image directory"):
+            files = os.listdir(path)
+        for file in files:
             full_path = os.path.join(path, file)
             if os.path.isfile(full_path) and (file in EXTRANEOUS_FILES or file.startswith("._")):
                 try:
@@ -490,7 +507,13 @@ def ensure_output_directory(output_path: str) -> None:
     """Create the parent directory of output_path if it doesn't exist."""
     parent = os.path.dirname(os.path.abspath(output_path))
     if parent:
-        os.makedirs(parent, exist_ok=True)
+        with _report_path_errors(parent, "create output directory"):
+            os.makedirs(parent, exist_ok=True)
+
+def _is_image_file(path: str) -> bool:
+    with _report_path_errors(path, "read image"):
+        return filetype.guess_mime(path) in valid_mimetypes
+
 
 def get_image_file_paths(dir_path: str) -> List[str]:
     result = []
@@ -500,7 +523,7 @@ def get_image_file_paths(dir_path: str) -> List[str]:
             full_path = os.path.join(current_folder, filename)
 
             # Skip invalid files
-            if filetype.guess_mime(full_path) not in valid_mimetypes:
+            if not _is_image_file(full_path):
                 continue
 
             relative_path = os.path.relpath(full_path, dir_path)
@@ -511,7 +534,7 @@ def get_image_file_paths(dir_path: str) -> List[str]:
 def get_back_card_image_path(back_dir_path) -> str | None:
     # List all files in the directory that are pngs and jpegs
     # The directory may contain markdown and/or other files
-    files = [f for f in Path(back_dir_path).glob("*") if f.is_file() and filetype.guess_mime(f) in valid_mimetypes]
+    files = [f for f in Path(back_dir_path).glob("*") if f.is_file() and _is_image_file(str(f))]
 
     if len(files) == 0:
         return None
@@ -1023,7 +1046,7 @@ def resolve_image_with_any_extension(path: str) -> str:
         raise FileNotFoundError(f"Missing image: {pattern}")
 
     if len(matches) > 1:
-        raise ValueError(f"Ambiguous image match: {matches}")
+        raise UserError(f"Ambiguous image match: {matches}")
 
     return matches[0]
 
@@ -1134,15 +1157,15 @@ def generate_pdf(
     # Sanity checks for the different directories
     f_path = Path(front_dir_path)
     if not f_path.exists() or not f_path.is_dir():
-        raise Exception(f'Front image directory path "{f_path}" is invalid.')
+        raise UserError(f'Front image directory path "{f_path}" is invalid.')
 
     b_path = Path(back_dir_path)
     if not b_path.exists() or not b_path.is_dir():
-        raise Exception(f'Back image directory path "{b_path}" is invalid.')
+        raise UserError(f'Back image directory path "{b_path}" is invalid.')
 
     ds_path = Path(ds_dir_path)
     if not ds_path.exists() or not ds_path.is_dir():
-        raise Exception(f'Double-sided image directory path "{ds_path}" is invalid.')
+        raise UserError(f'Double-sided image directory path "{ds_path}" is invalid.')
 
     # Delete hidden files that may affect image fetching
     delete_hidden_files_in_directory(front_dir_path)
@@ -1154,7 +1177,7 @@ def generate_pdf(
         output_path = get_directory(output_path)
     else:
         if not output_path.lower().endswith(".pdf"):
-            raise Exception(f'Cannot save PDF to output path "{output_path}" because it is not a valid PDF file path.')
+            raise UserError(f'Cannot save PDF to output path "{output_path}" because it is not a valid PDF file path.')
         ensure_output_directory(output_path)
 
     # Get the back image, if it exists
@@ -1174,11 +1197,11 @@ def generate_pdf(
     ds_set = set(ds_image_filenames)
     diff = check_paths_subset(ds_set, front_set)
     if len(diff) > 0:
-        raise Exception(f'Double-sided backs "{ds_set - front_set}" do not have matching fronts. Add the missing fronts to front image directory "{front_dir_path}".')
+        raise UserError(f'Double-sided backs "{ds_set - front_set}" do not have matching fronts. Add the missing fronts to front image directory "{front_dir_path}".')
 
     if only_fronts:
         if len(ds_set) > 0:
-            raise Exception(f'Cannot use "--only_fronts" with double-sided cards. Remove cards from double-side image directory "{ds_dir_path}".')
+            raise UserError(f'Cannot use "--only_fronts" with double-sided cards. Remove cards from double-side image directory "{ds_dir_path}".')
 
     layout_config = load_layout_config()
     default_reg = layout_config.defaults.registration.default
@@ -1189,17 +1212,17 @@ def generate_pdf(
     )
 
     if borderless and specialty:
-        raise Exception('Cannot use --borderless with --specialty. Specialty layouts define their own geometry.')
+        raise UserError('Cannot use --borderless with --specialty. Specialty layouts define their own geometry.')
 
     if specialty:
         if not layout_config.specialty_layouts or specialty not in layout_config.specialty_layouts:
-            raise Exception(f'Specialty layout "{specialty}" not found.')
+            raise UserError(f'Specialty layout "{specialty}" not found.')
         spec = layout_config.specialty_layouts[specialty]
 
         # Resolve card size
         if spec.card_size.name:
             if spec.card_size.name not in layout_config.card_sizes:
-                raise Exception(f'Card size "{spec.card_size.name}" not found in card_sizes.')
+                raise UserError(f'Card size "{spec.card_size.name}" not found in card_sizes.')
             base = layout_config.card_sizes[spec.card_size.name]
             card_size_def = CardSizeDef(
                 width=base.width,
@@ -1216,7 +1239,7 @@ def generate_pdf(
         # Resolve paper size
         if spec.paper_size.name:
             if spec.paper_size.name not in layout_config.paper_sizes:
-                raise Exception(f'Paper size "{spec.paper_size.name}" not found in paper_sizes.')
+                raise UserError(f'Paper size "{spec.paper_size.name}" not found in paper_sizes.')
             paper_size_def = layout_config.paper_sizes[spec.paper_size.name]
         else:
             paper_size_def = PaperSizeDef(
@@ -1240,12 +1263,12 @@ def generate_pdf(
 
         # Validate card size
         if card_size not in layout_config.card_sizes:
-            raise Exception(f'Unsupported card size "{card_size}". Try card sizes: {list(layout_config.card_sizes.keys())}.')
+            raise UserError(f'Unsupported card size "{card_size}". Try card sizes: {list(layout_config.card_sizes.keys())}.')
         card_size_def = layout_config.card_sizes[card_size]
 
         # Validate paper size
         if paper_size not in layout_config.paper_sizes:
-            raise Exception(f'Unsupported paper size "{paper_size}". Try paper sizes: {list(layout_config.paper_sizes.keys())}.')
+            raise UserError(f'Unsupported paper size "{paper_size}". Try paper sizes: {list(layout_config.paper_sizes.keys())}.')
         paper_size_def = layout_config.paper_sizes[paper_size]
 
         # Select variant based on borderless flag
@@ -1253,11 +1276,11 @@ def generate_pdf(
 
         # Look up layout from nested structure: layouts[paper][card][variant]
         if paper_size not in layout_config.layouts or card_size not in layout_config.layouts[paper_size]:
-            raise Exception(f'No layout defined for paper "{paper_size}" with card "{card_size}". Add it to layouts.json.')
+            raise UserError(f'No layout defined for paper "{paper_size}" with card "{card_size}". Add it to layouts.json.')
 
         card_layouts = layout_config.layouts[paper_size][card_size]
         if variant.value not in card_layouts:
-            raise Exception(f'No {variant.value} layout defined for paper "{paper_size}" with card "{card_size}". Add it to layouts.json.')
+            raise UserError(f'No {variant.value} layout defined for paper "{paper_size}" with card "{card_size}". Add it to layouts.json.')
 
         layout_def = card_layouts[variant.value]
         orientation = layout_def.orientation
@@ -1324,7 +1347,7 @@ def generate_pdf(
     num_cards = num_rows * num_cols
 
     if num_cards == 0:
-        raise Exception(f'Card size "{card_size}" does not fit on paper size "{paper_size}".')
+        raise UserError(f'Card size "{card_size}" does not fit on paper size "{paper_size}".')
 
     # Check skip indices
     # You can only skip valid indices (within the max card count per page)
@@ -1336,7 +1359,7 @@ def generate_pdf(
 
     # If all possible cards are skipped, this may result in an infinite loop
     if len(clean_skip_indices) == num_cards:
-        raise Exception(f'You cannot skip all cards per page')
+        raise UserError(f'You cannot skip all cards per page')
 
     # The baseline PPI is 300
     ppi_ratio = ppi / 300
@@ -1389,7 +1412,7 @@ def generate_pdf(
                 print(f'Cannot get back image "{back_card_image_path}".')
                 single_back_image = None
             except OSError as e:
-                raise OSError(f'Failed to load back image "{back_card_image_path}": {e}') from e
+                raise UserError(f'Failed to load back image "{back_card_image_path}": {e}') from e
 
         # Create card layout
         num_image = 1
@@ -1422,12 +1445,12 @@ def generate_pdf(
                 front_card_image_path = os.path.join(front_dir_path, file)
                 # Allow differing extensions for double-sided images
                 # Iteration is a combination of front and double-sided image paths
-                front_card_image_path = resolve_image_with_any_extension(front_card_image_path)
                 try:
+                    front_card_image_path = resolve_image_with_any_extension(front_card_image_path)
                     front_card_image = Image.open(front_card_image_path)
                     front_card_image = ImageOps.exif_transpose(front_card_image)
                 except OSError as e:
-                    raise OSError(f'Failed to load front image "{front_card_image_path}": {e}') from e
+                    raise UserError(f'Failed to load front image "{front_card_image_path}": {e}') from e
                 front_card_images.append(front_card_image)
 
                 if only_fronts:
@@ -1439,12 +1462,12 @@ def generate_pdf(
                     ds_card_image_path = os.path.join(ds_dir_path, file)
                     # Allow differing extensions for double-sided images
                     # Iteration is a combination of front and double-sided image paths
-                    ds_card_image_path = resolve_image_with_any_extension(ds_card_image_path)
                     try:
+                        ds_card_image_path = resolve_image_with_any_extension(ds_card_image_path)
                         ds_card_image = Image.open(ds_card_image_path)
                         ds_card_image = ImageOps.exif_transpose(ds_card_image)
                     except OSError as e:
-                        raise OSError(f'Failed to load double-sided image "{ds_card_image_path}": {e}') from e
+                        raise UserError(f'Failed to load double-sided image "{ds_card_image_path}": {e}') from e
                     back_card_images.append(ds_card_image)
                     continue
 
@@ -1548,7 +1571,9 @@ def generate_pdf(
         # Save the pages array as a PDF
         if output_images:
             for index, page in enumerate(pages):
-                page.save(os.path.join(output_path, f'page{index + 1}.png'), resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
+                image_path = os.path.join(output_path, f'page{index + 1}.png')
+                with _report_path_errors(image_path, "save image to"):
+                    page.save(image_path, resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
 
             print(f'Generated images: {output_path}')
 
@@ -1568,10 +1593,16 @@ def save_pdf(pages: List[Image.Image], output_path: str, **save_options) -> None
     try:
         pages[0].save(output_path, format='PDF', save_all=True, append_images=pages[1:], **save_options)
     except PermissionError as error:
-        raise PermissionError(
+        if error.filename is not None and error.filename != output_path:
+            raise
+        raise UserError(
             f'Cannot save PDF to "{output_path}" because permission was denied. '
             'Another program may have the PDF open. Please close the file and try again.'
         ) from error
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as error:
+        if error.filename != output_path:
+            raise
+        raise UserError(f'Cannot save PDF to "{output_path}": {error.strerror}') from error
 
 
 class OffsetData(BaseModel):
@@ -1581,17 +1612,20 @@ class OffsetData(BaseModel):
 
 def save_offset(x_offset: int, y_offset: int, angle_offset: float = 0.0) -> None:
     # Create the directory if it doesn't exist
-    os.makedirs('data', exist_ok=True)
+    with _report_path_errors('data', 'create offset directory'):
+        os.makedirs('data', exist_ok=True)
 
     # Save the offset data to a JSON file
-    with open('data/offset_data.json', 'w') as offset_file:
+    path = 'data/offset_data.json'
+    with _report_path_errors(path, 'save offset to'), open(path, 'w') as offset_file:
         offset_file.write(OffsetData(x_offset=x_offset, y_offset=y_offset, angle_offset=angle_offset).model_dump_json(indent=4))
 
     print('Offset data saved!')
 
 def load_saved_offset() -> OffsetData:
-    if os.path.exists('data/offset_data.json'):
-        with open('data/offset_data.json', 'r') as offset_file:
+    path = 'data/offset_data.json'
+    if os.path.exists(path):
+        with _report_path_errors(path, 'read offset from'), open(path, 'r') as offset_file:
             try:
                 data = json.load(offset_file)
                 return OffsetData(**data)
