@@ -10,6 +10,7 @@ import tempfile
 from unittest.mock import patch
 
 import numpy as np
+import pypdfium2 as pdfium
 import pytest
 from click.testing import CliRunner
 from PIL import Image, ImageChops
@@ -32,6 +33,43 @@ def test_basic_create_pdf():
         ])
         assert result.exit_code == 0
         assert os.path.exists(output_path)
+
+
+@pytest.mark.parametrize("paper,ppi", [('letter', 300), ('a4', 150)])
+def test_pdf_scale_lines(tmp_path, paper, ppi):
+    """Measure both lines in the printed PDF and check long-edge alignment."""
+    output_path = tmp_path / 'game.pdf'
+    result = CliRunner().invoke(cli, [
+        '--front_dir_path', 'test/basic/front',
+        '--back_dir_path', BACK_DIR,
+        '--double_sided_dir_path', DS_DIR,
+        '--output_path', str(output_path),
+        '--paper_size', paper,
+        '--ppi', str(ppi),
+    ])
+    assert result.exit_code == 0
+
+    positions = []
+    with pdfium.PdfDocument(output_path) as pdf:
+        assert len(pdf) == 2
+        for side in range(2):
+            # Render at 10 pixels per mm, regardless of the source PPI.
+            ink = pdf[side].render(scale=254 / 72, grayscale=True).to_numpy() < 128
+            if side == 1:
+                ink = np.flipud(ink)
+            if paper == 'a4':
+                ink = ink.T
+            center = ink.shape[1] // 2
+            margin = ink[:120, center - 400:center + 400]
+            # Only rows crossing both lines have more than an inch of ink.
+            rows = np.flatnonzero(margin.sum(axis=1) > 254)
+            assert len(rows) > 0
+            pixels = np.flatnonzero(margin[rows[len(rows) // 2]])
+            runs = np.split(pixels, np.flatnonzero(np.diff(pixels) > 1) + 1)
+            lines = [run for run in runs if len(run) > 20]
+            assert sorted(map(len, lines)) == pytest.approx([100, 254], abs=2)
+            positions.append([rows.mean(), *(line[0] for line in lines)])
+    assert positions[0] == pytest.approx(positions[1], abs=1)
 
 
 def test_create_pdf_explains_permission_error():
