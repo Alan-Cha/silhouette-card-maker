@@ -9,13 +9,12 @@ from contextlib import contextmanager
 from enum import Enum
 from glob import escape, glob
 from pathlib import Path
-from typing import Dict, List, Optional
-from xml.dom import ValidationErr
+from typing import Annotated, Dict, List, Optional
 
 import filetype
 from natsort import natsorted
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
-from pydantic import BaseModel, model_validator
+from pydantic import AfterValidator, BaseModel, ValidationError, model_validator
 
 import page_manager
 import size_convert
@@ -30,8 +29,9 @@ class UserError(ValueError):
 def _report_path_errors(path: str, action: str):
     try:
         yield
-    except (FileNotFoundError, FileExistsError, IsADirectoryError, NotADirectoryError, PermissionError) as error:
-        if error.filename != path:
+    except OSError as error:
+        # An OSError without an errno comes from Pillow, not from the file system
+        if error.errno is None or not path.startswith(error.filename or ''):
             raise
         raise UserError(f'Cannot {action} "{path}": {error.strerror}') from error
 
@@ -64,7 +64,7 @@ def read_decklist(path: str) -> str:
 
     A decklist never contains a NUL character. A NUL usually means UTF-16 without
     a BOM, or UTF-32. That file, and a file that is not valid UTF-8, cause a
-    ValueError that tells the user to save the decklist as UTF-8.
+    UserError that tells the user to save the decklist as UTF-8.
     """
     with open(path, 'rb') as decklist_file:
         start = decklist_file.read(2)
@@ -75,10 +75,10 @@ def read_decklist(path: str) -> str:
         with open(path, 'r', encoding='utf-16' if is_utf16 else 'utf-8-sig') as decklist_file:
             text = decklist_file.read()
     except UnicodeDecodeError as error:
-        raise ValueError(f'{path} is not a valid {encoding_name} text file ({error}). Save the decklist as UTF-8 and try again.') from error
+        raise UserError(f'{path} is not a valid {encoding_name} text file ({error}). Save the decklist as UTF-8 and try again.') from error
 
     if '\0' in text:
-        raise ValueError(f'{path} contains NUL characters, so it is not a UTF-8 text file. Save the decklist as UTF-8 and try again.')
+        raise UserError(f'{path} contains NUL characters, so it is not a UTF-8 text file. Save the decklist as UTF-8 and try again.')
 
     return text
 
@@ -149,18 +149,26 @@ def clean_file_name(name: str) -> str:
 MINIMUM_BLEED = 15
 
 
+def _check_size(size: str) -> str:
+    size_convert.size_to_mm(size)
+    return size
+
+
+Size = Annotated[str, AfterValidator(_check_size)]
+
+
 class CardSizeDef(BaseModel):
-    width: str
-    height: str
-    radius: Optional[str] = None
+    width: Size
+    height: Size
+    radius: Optional[Size] = None
     aliases: Optional[List[str]] = None
 
 
 
 class RegistrationSettings(BaseModel):
-    inset: Optional[str] = None
-    thickness: Optional[str] = None
-    length: Optional[str] = None
+    inset: Optional[Size] = None
+    thickness: Optional[Size] = None
+    length: Optional[Size] = None
 
 
 class VariantRegistrationSettings(BaseModel):
@@ -262,25 +270,28 @@ def merge_extra_layouts(raw_config: dict) -> dict:
 
     Merges every file from extra_layout_paths(), in order, into raw_config's
     card_sizes/paper_sizes/layouts dicts. Each key (card size, paper size, or
-    paper+card+variant layout) must be new: raise ValueError on any collision with raw_config
+    paper+card+variant layout) must be new: raise UserError on any collision with raw_config
     or an earlier file in the merge, since these files are meant to be pure additions, not
     overrides. No-op if extra_layout_paths() is empty.
     """
     for path in extra_layout_paths():
-        with open(path, 'r') as f:
-            extra = json.load(f)
+        try:
+            with open(path, 'r') as f:
+                extra = json.load(f)
+        except (OSError, ValueError) as error:
+            raise UserError(f'Cannot read layout file "{path}": {error}') from error
 
         for section in ('card_sizes', 'paper_sizes'):
             for key, value in extra.get(section, {}).items():
                 if key in raw_config[section]:
-                    raise ValueError(f"'{key}' in {section} of {path} already defined")
+                    raise UserError(f"'{key}' in {section} of {path} already defined")
                 raw_config[section][key] = value
 
         for paper, cards in extra.get('layouts', {}).items():
             for card, variants in cards.items():
                 for variant, layout_def in variants.items():
                     if variant in raw_config['layouts'].get(paper, {}).get(card, {}):
-                        raise ValueError(f"layout '{paper}'/'{card}'/'{variant}' in {path} already defined")
+                        raise UserError(f"layout '{paper}'/'{card}'/'{variant}' in {path} already defined")
                     raw_config['layouts'].setdefault(paper, {}).setdefault(card, {})[variant] = layout_def
 
     return raw_config
@@ -298,7 +309,12 @@ def load_layout_config() -> LayoutConfig:
     with open(layouts_path, 'r') as f:
         raw_config = json.load(f)
     merge_extra_layouts(raw_config)
-    return LayoutConfig(**raw_config)
+    try:
+        return LayoutConfig(**raw_config)
+    except ValidationError as error:
+        problem = error.errors()[0]
+        location = '.'.join(map(str, problem['loc']))
+        raise UserError(f'Invalid layout "{location}": {problem["msg"]}') from error
 
 
 # Borderless mode tricks Silhouette Studio into using a smaller effective inset than its
@@ -310,7 +326,9 @@ def load_layout_config() -> LayoutConfig:
 # BORDERLESS_EXPANSION_MM: how much to add to each paper dimension in Silhouette Studio
 #   so that the 10mm studio inset becomes BORDERLESS_INSET_MM on the real sheet.
 #   Formula: each side gains (MIN_REG_INSET_MM - BORDERLESS_INSET_MM), times 2 for both sides.
-BORDERLESS_INSET_MM = size_convert.size_to_mm(load_layout_config().defaults.registration.borderless.inset)
+#
+# This does not use load_layout_config(), so that a bad extra layout file does not stop the import.
+BORDERLESS_INSET_MM = size_convert.size_to_mm(json.loads(layouts_path.read_text())['defaults']['registration']['borderless']['inset'])
 BORDERLESS_EXPANSION_MM = (page_manager.MIN_REG_INSET_MM - BORDERLESS_INSET_MM) * 2
 
 
@@ -1051,6 +1069,15 @@ def resolve_image_with_any_extension(path: str) -> str:
     return matches[0]
 
 
+def load_image(path: str) -> Image.Image:
+    """Open an image and apply its EXIF rotation. Raise OSError if Pillow cannot read it."""
+    try:
+        return ImageOps.exif_transpose(Image.open(path))
+    except (SyntaxError, RuntimeError, ValueError, Image.DecompressionBombError) as error:
+        # Pillow raises these for an image that is damaged or too large
+        raise OSError(error) from error
+
+
 def find_best_orientation(
     orientation_mode: OrientationMode,
     card_width: str,
@@ -1156,15 +1183,15 @@ def generate_pdf(
 ):
     # Sanity checks for the different directories
     f_path = Path(front_dir_path)
-    if not f_path.exists() or not f_path.is_dir():
+    if not os.path.isdir(f_path):
         raise UserError(f'Front image directory path "{f_path}" is invalid.')
 
     b_path = Path(back_dir_path)
-    if not b_path.exists() or not b_path.is_dir():
+    if not os.path.isdir(b_path):
         raise UserError(f'Back image directory path "{b_path}" is invalid.')
 
     ds_path = Path(ds_dir_path)
-    if not ds_path.exists() or not ds_path.is_dir():
+    if not os.path.isdir(ds_path):
         raise UserError(f'Double-sided image directory path "{ds_path}" is invalid.')
 
     # Delete hidden files that may affect image fetching
@@ -1305,16 +1332,19 @@ def generate_pdf(
 
     # Corner exclusion zone = configured mark length + padding constant
     total_exclusion_mm = size_convert.size_to_mm(default_reg.length) + page_manager.REG_PADDING_MM
-    computed = page_manager.generate_layout(
-        orientation=orientation,
-        card_width=card_size_def.width,
-        card_height=card_size_def.height,
-        paper_width=paper_size_def.width,
-        paper_height=paper_size_def.height,
-        inset=effective_inset,
-        length=f"{total_exclusion_mm}mm",
-        ppi=layout_config.ppi,
-    )
+    try:
+        computed = page_manager.generate_layout(
+            orientation=orientation,
+            card_width=card_size_def.width,
+            card_height=card_size_def.height,
+            paper_width=paper_size_def.width,
+            paper_height=paper_size_def.height,
+            inset=effective_inset,
+            length=f"{total_exclusion_mm}mm",
+            ppi=layout_config.ppi,
+        )
+    except page_manager.LayoutError as error:
+        raise UserError(f'Cannot fit the cards on the paper: {error}') from error
 
     card_width_px = computed.card_width_px
     card_height_px = computed.card_height_px
@@ -1326,10 +1356,14 @@ def generate_pdf(
     # Determine the amount of x and y crop
     crop = parse_crop_string(crop_string, card_width_px, card_height_px)
     crop_backs = parse_crop_string(crop_backs_string, card_width_px, card_height_px)
+    if max(*crop, *crop_backs) >= 100:
+        raise UserError('Cannot crop the whole card. Use a smaller "--crop" or "--crop_backs" value.')
 
     # Parse extend_edges, extend_corners, and extend_bleed parameters
     extend_edges_px = parse_dimension_string(extend_edges, layout_config.ppi)
     extend_edges_backs_px = parse_dimension_string(extend_edges_backs, layout_config.ppi)
+    if 2 * max(extend_edges_px, extend_edges_backs_px) >= min(card_width_px, card_height_px):
+        raise UserError('Cannot extend the edges over the whole card. Use a smaller "--extend_edges" or "--extend_edges_backs" value.')
     extend_corners_px = parse_dimension_string(extend_corners, layout_config.ppi)
     extend_corners_backs_px = parse_dimension_string(extend_corners_backs, layout_config.ppi)
     extend_bleed_px = parse_dimension_string(extend_bleed, layout_config.ppi)
@@ -1351,7 +1385,7 @@ def generate_pdf(
 
     # Check skip indices
     # You can only skip valid indices (within the max card count per page)
-    clean_skip_indices = [n for n in skip_indices if n < num_cards]
+    clean_skip_indices = {n for n in skip_indices if n < num_cards}
     ignore_skip_indices = [n for n in skip_indices if n >= num_cards]
 
     if len(ignore_skip_indices) > 0:
@@ -1406,8 +1440,7 @@ def generate_pdf(
         if not only_fronts and not use_default_back_page:
             try:
                 # We know the exact image path so we do not need resolve_image_with_any_extension()
-                single_back_image = Image.open(back_card_image_path)
-                single_back_image = ImageOps.exif_transpose(single_back_image)
+                single_back_image = load_image(back_card_image_path)
             except FileNotFoundError:
                 print(f'Cannot get back image "{back_card_image_path}".')
                 single_back_image = None
@@ -1447,8 +1480,7 @@ def generate_pdf(
                 # Iteration is a combination of front and double-sided image paths
                 try:
                     front_card_image_path = resolve_image_with_any_extension(front_card_image_path)
-                    front_card_image = Image.open(front_card_image_path)
-                    front_card_image = ImageOps.exif_transpose(front_card_image)
+                    front_card_image = load_image(front_card_image_path)
                 except OSError as e:
                     raise UserError(f'Failed to load front image "{front_card_image_path}": {e}') from e
                 front_card_images.append(front_card_image)
@@ -1464,8 +1496,7 @@ def generate_pdf(
                     # Iteration is a combination of front and double-sided image paths
                     try:
                         ds_card_image_path = resolve_image_with_any_extension(ds_card_image_path)
-                        ds_card_image = Image.open(ds_card_image_path)
-                        ds_card_image = ImageOps.exif_transpose(ds_card_image)
+                        ds_card_image = load_image(ds_card_image_path)
                     except OSError as e:
                         raise UserError(f'Failed to load double-sided image "{ds_card_image_path}": {e}') from e
                     back_card_images.append(ds_card_image)
@@ -1599,8 +1630,8 @@ def save_pdf(pages: List[Image.Image], output_path: str, **save_options) -> None
             f'Cannot save PDF to "{output_path}" because permission was denied. '
             'Another program may have the PDF open. Please close the file and try again.'
         ) from error
-    except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as error:
-        if error.filename != output_path:
+    except OSError as error:
+        if error.errno is None or error.filename not in (None, output_path):
             raise
         raise UserError(f'Cannot save PDF to "{output_path}": {error.strerror}') from error
 
@@ -1628,12 +1659,12 @@ def load_saved_offset() -> OffsetData:
         with _report_path_errors(path, 'read offset from'), open(path, 'r') as offset_file:
             try:
                 data = json.load(offset_file)
-                return OffsetData(**data)
+                return OffsetData.model_validate(data)
 
-            except json.JSONDecodeError as e:
+            except (json.JSONDecodeError, UnicodeDecodeError) as e:
                 print(f'Cannot decode offset JSON: {e}')
 
-            except ValidationErr as e:
+            except ValidationError as e:
                 print(f'Cannot validate offset data: {e}.')
 
     return None
@@ -1647,7 +1678,10 @@ def offset_images(images: List[Image.Image], x_offset: int, y_offset: int, ppi: 
             # The back page is rotated 180° in the PDF (long-side flip).
             # In orientation-relative terms: +X = right, -X = left, +Y = up, -Y = down.
             # Negating x_offset compensates for the 180° x-axis flip.
-            result = ImageChops.offset(image, math.floor(-x_offset * ppi / 300), math.floor(y_offset * ppi / 300))
+            try:
+                result = ImageChops.offset(image, math.floor(-x_offset * ppi / 300), math.floor(y_offset * ppi / 300))
+            except OverflowError as error:
+                raise UserError(f'The offset is too large: x {x_offset}, y {y_offset}') from error
             # Apply angle rotation if specified
             # Negative angle because PIL rotates counter-clockwise, but we want positive = clockwise
             if angle_offset != 0.0:

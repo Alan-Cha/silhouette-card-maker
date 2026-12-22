@@ -120,6 +120,6 @@ Options:
   -a, --angle FLOAT       Angle offset in degrees (positive = clockwise).
   -s, --save              Save offset values.
   --ppi INTEGER RANGE     Pixels per inch (PPI) when generating offset PDF.
-                          [default: 300; x>=0]
+                          [default: 300; x>=1]
   --help                  Show this message and exit.
 ```

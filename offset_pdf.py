@@ -15,7 +15,7 @@ default_output_pdf_path = os.path.join(output_directory, 'game.pdf')
 @click.option("-y", "--y_offset", type=int, help="Y-axis offset, relative to back page orientation (positive = up, negative = down).")
 @click.option("-a", "--angle", type=float, help="Angle offset in degrees (positive = clockwise).")
 @click.option("-s", "--save", default=False, is_flag=True, help="Save offset values.")
-@click.option("--ppi", default=300, type=click.IntRange(min=0), show_default=True, help="Pixels per inch (PPI) when generating offset PDF.")
+@click.option("--ppi", default=300, type=click.IntRange(min=1), show_default=True, help="Pixels per inch (PPI) when generating offset PDF.")
 
 def offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi):
     try:
@@ -56,19 +56,19 @@ def _offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi)
 
     try:
         pdf = pdfium.PdfDocument(pdf_path)
+
+        # Get all the raw page images from the PDF
+        raw_images = []
+        for page_number in range(len(pdf)):
+            print(f"Page {page_number + 1}")
+            page = pdf.get_page(page_number)
+            raw_images.append(page.render(ppi/72).to_pil())
     except FileNotFoundError as error:
         if os.path.isdir(pdf_path):
             raise UserError(f'Cannot open PDF "{pdf_path}": the path is a directory.') from error
         raise UserError(f"Cannot offset nonexistent PDF: {error}") from error
-    except (PermissionError, pdfium.PdfiumError) as error:
-        raise UserError(f'Cannot open PDF "{pdf_path}": {error}') from error
-
-    # Get all the raw page images from the PDF
-    raw_images = []
-    for page_number in range(len(pdf)):
-        print(f"Page {page_number + 1}")
-        page = pdf.get_page(page_number)
-        raw_images.append(page.render(ppi/72).to_pil())
+    except (OSError, pdfium.PdfiumError) as error:
+        raise UserError(f'Cannot read PDF "{pdf_path}": {error}') from error
 
     # Offset images
     final_images = offset_images(raw_images, new_x_offset, new_y_offset, ppi, new_angle_offset)
