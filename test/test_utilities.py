@@ -11,13 +11,16 @@ from unittest.mock import patch
 import pypdfium2 as pdfium
 import pytest
 from PIL import Image
+from pydantic import ValidationError
 
 import utilities
-from enums import Orientation
+from enums import Orientation, OrientationMode
 from utilities import (
     EXTRA_LAYOUTS_ENV,
+    CardSizeDef,
     FitMode,
     OffsetData,
+    RegistrationSettings,
     add_front_back_pages,
     asset_directory,
     calculate_max_print_bleed,
@@ -29,6 +32,7 @@ from utilities import (
     draw_card_layout,
     draw_card_with_bleed,
     extra_layout_paths,
+    find_best_orientation,
     find_extra_layout_owner,
     get_back_card_image_path,
     get_directory,
@@ -355,12 +359,12 @@ class TestReadDecklist:
 
     def test_utf16_without_byte_order_mark_raises(self):
         """ASCII text in UTF-16 without a BOM decodes as UTF-8 with NUL characters, so it should fail."""
-        with pytest.raises(ValueError, match='NUL characters'):
+        with pytest.raises(utilities.UserError, match='NUL characters'):
             self.read_bytes_as_decklist('1 Sol Ring\n1 Island\n'.encode('utf-16-le'))
 
     def test_other_encoding_raises(self):
         """A file in another encoding, such as cp1252, should fail with a message that tells the user what to do."""
-        with pytest.raises(ValueError, match='Save the decklist as UTF-8'):
+        with pytest.raises(utilities.UserError, match='Save the decklist as UTF-8'):
             self.read_bytes_as_decklist("1 Lim-Dûl's Vault\n".encode('cp1252'))
 
 
@@ -676,6 +680,12 @@ class TestOffsetImages:
         assert result_300[1].getpixel((70, 0)) == (255, 255, 255)
         assert result_600[1].getpixel((40, 0)) == (255, 255, 255)
 
+    def test_too_large_offset_raises(self):
+        """An offset that Pillow cannot use should give a message."""
+        images = [Image.new('RGB', (10, 10)), Image.new('RGB', (10, 10))]
+        with pytest.raises(utilities.UserError, match='too large'):
+            offset_images(images, 99999999999, 0, 300)
+
 
 class TestOffsetDataSaveLoad:
     """Tests for save_offset() and load_saved_offset() functions."""
@@ -705,6 +715,19 @@ class TestOffsetDataSaveLoad:
                 assert result is None
             finally:
                 os.chdir(original_cwd)
+
+    @pytest.mark.parametrize("data", [
+        b'{"x_offset": "ten", "y_offset": 20}',
+        b'[10, 20]',
+        '{"x_offset": 10, "y_offset": 20}'.encode('utf-16'),
+    ])
+    def test_load_invalid_returns_none(self, tmp_path, monkeypatch, data):
+        """An offset file with invalid data should be skipped, like a file that is not JSON."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / 'data').mkdir()
+        (tmp_path / 'data' / 'offset_data.json').write_bytes(data)
+
+        assert load_saved_offset() is None
 
     def test_save_and_load_with_angle(self):
         """Saved offset with angle should roundtrip correctly."""
@@ -1753,6 +1776,33 @@ class TestDrawCardLayout:
         assert base.getpixel((165, 50)) == self.WHITE
 
 
+class TestFindBestOrientation:
+    """Tests for find_best_orientation() function."""
+
+    def test_no_layout_raises(self):
+        """A card that fits in neither orientation should raise ValueError."""
+        with pytest.raises(ValueError, match="either card orientation"):
+            find_best_orientation(OrientationMode.OPTIMIZE, "20in", "20in", "11in", "8.5in", "10mm", "10mm", 300)
+
+
+class TestSize:
+    """Tests for the sizes in the layout models."""
+
+    @pytest.mark.parametrize("model,field", [
+        (CardSizeDef, "width"),
+        (CardSizeDef, "height"),
+        (CardSizeDef, "radius"),
+        (RegistrationSettings, "inset"),
+        (RegistrationSettings, "thickness"),
+        (RegistrationSettings, "length"),
+    ])
+    def test_unknown_unit_raises(self, model, field):
+        """Only mm, in, and plain pixels are sizes."""
+        sizes = {"width": "4mm", "height": "4mm", field: "4cm"}
+        with pytest.raises(ValidationError, match="4cm"):
+            model(**sizes)
+
+
 class TestExtraLayoutPaths:
     """Tests for extra_layout_paths()."""
 
@@ -1881,7 +1931,7 @@ class TestMergeExtraLayouts:
             })
             os.environ[EXTRA_LAYOUTS_ENV] = extra_path
             try:
-                with pytest.raises(ValueError):
+                with pytest.raises(utilities.UserError):
                     merge_extra_layouts(self.base_config())
             finally:
                 del os.environ[EXTRA_LAYOUTS_ENV]
@@ -1893,7 +1943,7 @@ class TestMergeExtraLayouts:
             })
             os.environ[EXTRA_LAYOUTS_ENV] = extra_path
             try:
-                with pytest.raises(ValueError):
+                with pytest.raises(utilities.UserError):
                     merge_extra_layouts(self.base_config())
             finally:
                 del os.environ[EXTRA_LAYOUTS_ENV]
@@ -1945,7 +1995,7 @@ class TestMergeExtraLayouts:
             original_dir = utilities.EXTRA_LAYOUTS_DIR
             utilities.EXTRA_LAYOUTS_DIR = Path(tmpdir)
             try:
-                with pytest.raises(ValueError):
+                with pytest.raises(utilities.UserError):
                     merge_extra_layouts(self.base_config())
             finally:
                 utilities.EXTRA_LAYOUTS_DIR = original_dir
@@ -2088,7 +2138,7 @@ class TestSavePdf:
         pages = [Image.new('RGB', (30, 40), color='white')]
 
         with patch.object(Image.Image, 'save', side_effect=PermissionError(13, 'Permission denied')):
-            with pytest.raises(PermissionError) as error:
+            with pytest.raises(utilities.UserError) as error:
                 save_pdf(pages, output_path)
 
         message = str(error.value)

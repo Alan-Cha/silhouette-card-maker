@@ -1,9 +1,20 @@
 import os
 import re
+import sys
 
 import click
-from utilities import Registration, FitMode, generate_pdf, load_layout_config, get_all_card_size_names, get_all_paper_size_names, get_all_specialty_layout_names
+
 from enums import Orientation
+from utilities import (
+    FitMode,
+    Registration,
+    UserError,
+    generate_pdf,
+    get_all_card_size_names,
+    get_all_paper_size_names,
+    get_all_specialty_layout_names,
+    load_layout_config,
+)
 
 front_directory = os.path.join('game', 'front')
 back_directory = os.path.join('game', 'back')
@@ -12,7 +23,11 @@ output_directory = os.path.join('game', 'output')
 
 default_output_path = os.path.join(output_directory, 'game.pdf')
 
-layout_config = load_layout_config()
+try:
+    layout_config = load_layout_config()
+except UserError as error:
+    sys.exit(f'Error: {error}')
+
 card_size_choices = get_all_card_size_names(layout_config)
 paper_size_choices = get_all_paper_size_names(layout_config)
 specialty_choices = get_all_specialty_layout_names(layout_config)
@@ -43,7 +58,7 @@ specialty_choices = get_all_specialty_layout_names(layout_config)
 @click.option("--extend_bleed", help="Extend the outer bleed of outer cards on front pages (odd-numbered pages). Examples: 3mm, 0.125in.")
 @click.option("--extend_bleed_backs", help="Extend the outer bleed of outer cards on back pages (even-numbered pages). Examples: 3mm, 0.125in.")
 
-@click.option("--ppi", default=300, type=click.IntRange(min=0), show_default=True, help="Pixels per inch (PPI) when creating PDF.")
+@click.option("--ppi", default=300, type=click.IntRange(min=1), show_default=True, help="Pixels per inch (PPI) when creating PDF.")
 @click.option("--quality", default=100, type=click.IntRange(min=0, max=100), show_default=True, help="File compression quality.")
 @click.option("--load_offset", default=False, is_flag=True, help="Apply saved offsets. See `offset_pdf.py` for more information.")
 @click.option("--skip", type=click.IntRange(min=0), multiple=True, help="Skip a card based on its index. Useful for registration issues. Examples: 0, 4.")
@@ -84,36 +99,39 @@ def cli(
     show_outline,
     borderless
 ):
-    generate_pdf(
-        front_dir_path,
-        back_dir_path,
-        double_sided_dir_path,
-        output_path,
-        output_images,
-        card_size,
-        paper_size,
-        registration,
-        only_fronts,
-        fit,
-        fit_backs,
-        crop,
-        crop_backs,
-        extend_edges,
-        extend_edges_backs,
-        extend_corners,
-        extend_corners_backs,
-        extend_bleed,
-        extend_bleed_backs,
-        ppi,
-        quality,
-        skip,
-        load_offset,
-        label,
-        show_outline,
-        specialty=specialty,
-        borderless=borderless,
-        registration_orientation_override=registration_orientation,
-    )
+    try:
+        generate_pdf(
+            front_dir_path,
+            back_dir_path,
+            double_sided_dir_path,
+            output_path,
+            output_images,
+            card_size,
+            paper_size,
+            registration,
+            only_fronts,
+            fit,
+            fit_backs,
+            crop,
+            crop_backs,
+            extend_edges,
+            extend_edges_backs,
+            extend_corners,
+            extend_corners_backs,
+            extend_bleed,
+            extend_bleed_backs,
+            ppi,
+            quality,
+            skip,
+            load_offset,
+            label,
+            show_outline,
+            specialty=specialty,
+            borderless=borderless,
+            registration_orientation_override=registration_orientation,
+        )
+    except UserError as error:
+        raise click.ClickException(str(error)) from error
 
 if __name__ == '__main__':
     cli()

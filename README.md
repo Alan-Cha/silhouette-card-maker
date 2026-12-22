@@ -362,7 +362,7 @@ Options:
                                   back pages (even-numbered pages). Examples:
                                   3mm, 0.125in.
   --ppi INTEGER RANGE             Pixels per inch (PPI) when creating PDF.
-                                  [default: 300; x>=0]
+                                  [default: 300; x>=1]
   --quality INTEGER RANGE         File compression quality.  [default: 100;
                                   0<=x<=100]
   --load_offset                   Apply saved offsets. See `offset_pdf.py` for
@@ -510,7 +510,7 @@ Options:
   -a, --angle FLOAT       Angle offset in degrees (positive = clockwise).
   -s, --save              Save offset values.
   --ppi INTEGER RANGE     Pixels per inch (PPI) when generating offset PDF.
-                          [default: 300; x>=0]
+                          [default: 300; x>=1]
   --help                  Show this message and exit.
 ```
 
