@@ -30,7 +30,7 @@ def request_swudb(query: str) -> Response:
     return r
 
 def fetch_name_and_title(card_id: str) -> card_tuple:
-    card_id_pattern = compile(r'([A-Z]+)_(\d+)')
+    card_id_pattern = compile(r'([A-Z0-9]+)_(\d+)')
     card_name_dual_patten = compile(r'(.+) \/\/.+') # Chancellor Palpatine // Darth Sidious from TWI_017
 
     # Query for card name and title
@@ -53,6 +53,8 @@ def fetch_name_and_title(card_id: str) -> card_tuple:
             name = 'Darth Tyranus'
         if title == 'Darth Tyrannus':
             title = 'Darth Tyranus'
+        if name == 'Arena Reek' and title == '': # TS26_44 has no title
+            title = 'Lumbering Beast'
 
         return (name, title)
 
@@ -71,6 +73,11 @@ def fetch_card(
     # URL encode the title to handle special characters like "?" and "&"
     title_query = '' if title == '' else f' title:"{quote(title)}"'
     printings = request_swudb(SWUDB_NAME_URL_TEMPLATE.format(name=name, title=title_query)).json().get('printings', [])
+
+    # The search also finds longer names and titles, so prefer an exact match
+    same_name = [printing for printing in printings if printing.get('cardName') == name]
+    same_card = [printing for printing in same_name if (printing.get('cardTitle') or '') == title]
+    printings = same_card or same_name or printings
 
     if not printings:
         raise Exception(f'No printings found for "{name}"')
