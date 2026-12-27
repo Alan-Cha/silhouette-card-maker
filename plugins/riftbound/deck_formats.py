@@ -4,7 +4,7 @@ from enum import Enum
 from re import compile
 from typing import Callable, Dict, Optional, Tuple
 
-from .api import fetch_card_number
+from plugins.riftbound.api import fetch_card_number
 
 card_data_tuple = Tuple[str, str, int] # Name, Card Number, Quantity
 def parse_deck_helper(

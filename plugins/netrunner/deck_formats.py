@@ -2,7 +2,7 @@ from enum import Enum
 from re import compile
 from typing import Callable, Tuple
 
-from .api import is_valid_set
+from plugins.netrunner.api import is_valid_set
 
 card_data_tuple = Tuple[str, str, str, int] # Name, Set, URL, Quantity
 
