@@ -188,7 +188,7 @@ Common sizes (width x height). The full list is in `assets/layouts.json`, or run
 - Card images are processed with Pillow (PIL)
 - PDFs are written with Pillow and read with pypdfium2 (`offset_pdf.py`)
 - Hugo content uses Hextra shortcodes (e.g., `{{< youtube >}}`, `{{% ref %}}`)
-- Imports are sorted with isort, using the settings in `pyproject.toml`. Run `pip install isort`, then `isort <file>` on each Python file you change. Plugin modules import each other with absolute `plugins.<game>.<module>` imports, not relative imports.
+- Imports are sorted with isort, using the settings in `pyproject.toml`. Run `pip install isort`, then `isort <file>` on each Python file you change, or `isort .` for the whole repository. CI fails if any file in the repository is not sorted. Plugin modules import each other with absolute `plugins.<game>.<module>` imports, not relative imports.
 
 ## Testing Workflow
 

@@ -46,6 +46,15 @@ pytest
 
 See `test/README.md` for more options.
 
+## Sorting Imports
+
+Imports are sorted with [isort](https://pycqa.github.io/isort/), using the settings in `pyproject.toml`. CI fails if any Python file in the repository is not sorted. Before you commit, sort the files you changed:
+
+```sh
+pip install isort
+isort .
+```
+
 ## Adding or Changing Card/Paper Sizes
 
 All card and paper sizes, layouts, and registration mark settings are defined in `assets/layouts.json`. Edit that file first, then regenerate the downstream artifacts in order.

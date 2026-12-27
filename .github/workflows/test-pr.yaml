@@ -11,6 +11,25 @@ permissions:
   contents: read
 
 jobs:
+  # Imports are sorted with isort, using the settings in pyproject.toml. To fix
+  # a failure, run `isort .` and commit the result.
+  isort:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install isort
+        run: pip install isort
+
+      - name: Check import order
+        run: isort --check-only --diff .
+
   test-core:
     runs-on: ubuntu-latest
 
