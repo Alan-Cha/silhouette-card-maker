@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  # Unit tests need no network, so they run on every supported Python version
+  unit:
     runs-on: ubuntu-latest
 
     strategy:
@@ -29,23 +30,55 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
-      - name: Run tests
+      - name: Run unit tests
         run: |
-          pytest -v --junitxml=results-${{ matrix.python-version }}.xml
+          pytest -v -m "not integration" --junitxml=results-unit-${{ matrix.python-version }}.xml
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: results-${{ matrix.python-version }}
-          path: results-${{ matrix.python-version }}.xml
+          name: results-unit-${{ matrix.python-version }}
+          path: results-unit-${{ matrix.python-version }}.xml
+
+  # Integration tests call live card databases. Their results do not depend on
+  # the Python version, so they run once, on the newest version, to finish
+  # sooner and to send each database a quarter of the requests.
+  integration:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run integration tests
+        run: |
+          pytest -v -m integration --junitxml=results-integration.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-integration
+          path: results-integration.xml
 
   # Summarizes the results by plugin on the run page, and keeps one open issue
   # while tests fail: it opens the issue, adds a comment for each later failing
   # run, and closes it when all tests pass again. Plugin tests use live card
   # databases, so expect failures whenever a database changes.
   report:
-    needs: test
+    needs: [unit, integration]
     if: always()
     runs-on: ubuntu-latest
 

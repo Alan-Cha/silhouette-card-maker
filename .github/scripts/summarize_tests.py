@@ -1,7 +1,8 @@
 """Summarize pytest JUnit XML results by plugin, as Markdown.
 
-Used by the weekly test workflow. Each XML file is the result of one Python
-version. A test counts as failed if it failed on any Python version.
+Used by the weekly test workflow. Each XML file is the result of one test job,
+named results-<job>.xml, such as results-unit-3.12.xml or
+results-integration.xml. A test counts as failed if it failed in any job.
 
 Usage: python summarize_tests.py RESULTS.xml [RESULTS.xml ...]
 
@@ -41,11 +42,11 @@ def first_line(text: str) -> str:
 
 
 def main(paths):
-    # test id -> {'group', 'status', 'versions', 'message'}
+    # test id -> {'group', 'status', 'jobs', 'message'}
     tests = {}
 
     for results_path in paths:
-        version = path.splitext(path.basename(results_path))[0].removeprefix('results-')
+        job = path.splitext(path.basename(results_path))[0].removeprefix('results-')
         root = ElementTree.parse(results_path).getroot()
 
         for case in root.iter('testcase'):
@@ -54,7 +55,7 @@ def main(paths):
             test = tests.setdefault(test_id, {
                 'group': group_name(classname),
                 'status': 'passed',
-                'versions': [],
+                'jobs': [],
                 'message': '',
             })
 
@@ -64,7 +65,7 @@ def main(paths):
 
             if problem is not None:
                 test['status'] = 'failed'
-                test['versions'].append(version)
+                test['jobs'].append(job)
                 test['message'] = test['message'] or first_line(problem.get('message') or problem.text)
             elif case.find('skipped') is not None and test['status'] == 'passed':
                 test['status'] = 'skipped'
@@ -94,9 +95,9 @@ def main(paths):
             lines += [f'**{name}**', '']
             for test_id, test in sorted(tests.items()):
                 if test['group'] == name and test['status'] == 'failed':
-                    versions = ', '.join(sorted(test['versions']))
+                    jobs = ', '.join(sorted(test['jobs']))
                     test_name = test_id.split('::', 1)[1]
-                    lines.append(f'- `{test_name}` (Python {versions}): {test["message"]}')
+                    lines.append(f'- `{test_name}` ({jobs}): {test["message"]}')
             lines.append('')
 
     # The summary has emoji, which narrow console encodings such as cp1252 can't print
