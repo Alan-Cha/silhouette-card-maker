@@ -455,7 +455,7 @@ Get your offset PDF at `game/output/game_offset.pdf`.
 
 If no square on your calibration sheet matches, then you'll need to create a new calibration sheet with an arbitrary offset. After determining the offset using the offset calibration sheet, you can add the two offsets to determine your true offset.
 
-To create an offset calibration sheet, use the `--pdf_path` option, targeting the calibration sheet of your paper size. Pass `--angle 0` so a previously saved rotation does not affect this translation-only calibration. For example:
+To create an offset calibration sheet, use the `--pdf_path` option, targeting the calibration sheet of your paper size. For example:
 
 ```sh
 python offset_pdf.py --pdf_path calibration/letter-calibration.pdf --x_offset 30 --y_offset -10 --angle 0
