@@ -12,11 +12,13 @@ Thank you for contributing! This document explains the project structure and mai
 | `generate_dxf.py` | Maintainers | Regenerate DXF cutting templates |
 | `generate_calibration.py` | Maintainers | Regenerate calibration PDFs |
 | `dxf_to_studio3.py` | Maintainers | Convert DXF → `.studio3` (Silhouette Studio) |
-| `generate_readme_tables.py` | Maintainers | Regenerate size tables in README and Hugo docs |
+| `generate_readme_tables.py` | Maintainers | Print the size tables for README and Hugo docs |
 
 Internal modules (not run directly): `utilities.py`, `enums.py`, `size_convert.py`, `page_manager.py`, `dxf_manager.py`.
 
 ## Development Setup
+
+Python 3.12 or later is required.
 
 ```sh
 python -m venv venv
@@ -30,35 +32,69 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
+## Running Tests
+
+```sh
+pip install pytest
+
+# Tests that don't need network access
+pytest -m "not integration and not slow"
+
+# All tests
+pytest
+```
+
+See `test/README.md` for more options.
+
 ## Adding or Changing Card/Paper Sizes
 
 All card and paper sizes, layouts, and registration mark settings are defined in `assets/layouts.json`. Edit that file first, then regenerate the downstream artifacts in order.
+
+For a step-by-step guide to making a new cutting template, see [Create Templates](https://alan-cha.github.io/silhouette-card-maker/miscellaneous/template/) and the [`generate_dxf.py` docs](https://alan-cha.github.io/silhouette-card-maker/docs/advanced/generate_dxf/).
 
 ### 1. Edit `assets/layouts.json`
 
 - `paper_sizes`: defines paper dimensions
 - `card_sizes`: defines card dimensions
-- `layouts`: defines which card/paper combinations exist, their orientation, card grid positions, and registration mark limits
+- `layouts`: defines which card/paper combinations exist for each variant (`default` and `borderless`), with their orientation, version, number of rows and columns, and registration mark settings
+- `specialty_layouts`: fixed layouts used by `create_pdf.py --specialty`
 
-Bump the `version` field on any layout you change — this is used by `dxf_to_studio3.py batch --new` to detect which `.studio3` files need regenerating.
+To add a new card or paper size, you can use `generate_dxf.py single` with `--save` instead of editing the file by hand. It calculates the layout, adds it to `layouts.json`, and writes the DXF file:
+
+```sh
+python generate_dxf.py single cutting_templates/dxf/<paper size>-<card name>-v1.dxf --card_width <card width> --card_height <card height> --card_name <card name> --paper_size <paper size> --save
+```
+
+Bump the `version` field on any layout you change. The version is part of each template's file name (for example, `letter-standard-v6`), so a changed layout gets new DXF and `.studio3` files instead of overwriting the old ones. This is how `generate_dxf.py batch` and `dxf_to_studio3.py batch --new` find the templates to regenerate.
 
 ### 2. Regenerate DXF templates
 
-```sh
-python generate_dxf.py --all
-```
-
-Or for a specific combination:
+Generate a DXF file for each layout that doesn't have one yet:
 
 ```sh
-python generate_dxf.py --paper_size letter --card_size poker
+python generate_dxf.py batch
 ```
 
-Output goes to `cutting_templates/dxf/`.
+DXF files are not committed, so in a new copy of the repository this generates every layout. To regenerate all DXF files, even the ones that exist:
+
+```sh
+python generate_dxf.py batch --all
+```
+
+`batch --optimize` re-checks the orientation of every layout and bumps the version of any layout whose orientation, rows, or columns change. You usually don't need it to add a new size.
+
+Batch output goes to `cutting_templates/dxf/` for default templates and
+`cutting_templates/borderless/dxf/` for borderless templates. Keep the file names that `batch` uses (`<paper size>-<card size>-v<version>.dxf`, or `<paper size>-<card size>-borderless-v<version>.dxf` for borderless), because `dxf_to_studio3.py batch` reads them from these folders.
+
+To see the available card and paper sizes:
+
+```sh
+python generate_dxf.py list
+```
 
 ### 3. Convert DXF → `.studio3` (requires Silhouette Studio on Windows)
 
-A pre-built calibration file is included at `assets/gui_coordinates.json`, tested on Silhouette Studio 5.0.402ss on Windows with a display scale of 100% and a display resolution of at least 1920×1080. If your setup matches, you can skip to converting templates below.
+A pre-built calibration file is included at `assets/gui_coordinates.json`. It was recorded with Silhouette Studio 5.0.414ss on Windows, with a display scale of 100% and a display resolution of at least 1920×1080. If your setup matches, you can skip to converting templates below.
 
 If the pre-built calibration doesn't work, run a calibration (one-time setup per machine/Studio version):
 
@@ -68,7 +104,7 @@ python dxf_to_studio3.py calibrate
 
 Silhouette Studio will open and you'll be guided through hovering over each UI element and pressing Enter to record its position. Calibration is saved to `assets/gui_coordinates.json`.
 
-Then convert all new/changed templates:
+Then convert the DXF files that don't have a `.studio3` file yet, which includes new layouts and layouts with a bumped version:
 
 ```sh
 python dxf_to_studio3.py batch --unit mm --new
@@ -82,15 +118,15 @@ python dxf_to_studio3.py batch --unit mm
 
 Use `--dry_run` to preview what would be converted without launching Silhouette Studio.
 
-Output goes to `cutting_templates/`.
+Output goes to `cutting_templates/` for default templates and `cutting_templates/borderless/` for borderless templates. Commit the new `.studio3` files.
 
-### 4. Regenerate README tables
+### 4. Update the size tables
 
 ```sh
 python generate_readme_tables.py
 ```
 
-This updates the card/paper size tables in `README.md` and the corresponding Hugo content.
+This prints the size tables to the console. It does not edit any files. Copy the tables into the "Supported Sizes" section of `README.md` and `hugo/content/_index.md`, and copy the borderless table into `hugo/content/miscellaneous/borderless.md`.
 
 ### 5. Regenerate calibration PDFs (if paper sizes changed)
 
@@ -125,7 +161,7 @@ Use an existing plugin as a model. [`plugins/arkham_horror_lcg/`](plugins/arkham
 
 ### Files
 
-- `plugins/<game>/fetch.py`: the Click CLI. It takes `DECK_PATH` and `FORMAT` arguments and calls `configure_console_encoding()`, `ensure_directory()`, and `read_decklist()` from `utilities.py`.
+- `plugins/<game>/fetch.py`: the Click CLI. It takes `DECK_PATH` and `FORMAT` arguments and calls `configure_console_encoding()`, `ensure_directory()`, and `read_decklist()` from `utilities.py`. Read files with `read_decklist()`: a test in `test/test_utilities.py` fails if a plugin opens a file in text mode.
 - `plugins/<game>/deck_formats.py`: a `DeckFormat` enum and a parser for each decklist format.
 - `plugins/<game>/<source>.py`: the client for the card database or website, named after it, such as `scryfall.py`.
 - `plugins/<game>/README.md`: written like the other plugin READMEs, with Basic Instructions, CLI Options, and an example of each format.
