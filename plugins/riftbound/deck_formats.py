@@ -1,8 +1,8 @@
-from re import compile
-from enum import Enum
 from _collections_abc import Set
-from typing import Callable, Dict, Optional, Tuple
 from base64 import b64decode
+from enum import Enum
+from re import compile
+from typing import Callable, Dict, Optional, Tuple
 
 from .api import fetch_card_number
 
@@ -38,14 +38,16 @@ def parse_deck_helper(
     if len(error_lines) > 0:
         print(f'Errors: {error_lines}')
 
-def parse_tts(deck_text: str, handle_card: Callable):
+def parse_riftmana_tts(deck_text: str, handle_card: Callable):
+    # The Tabletop Simulator export from Riftmana: card codes separated by
+    # spaces, one for each copy of a card.
     pattern = compile(r'^([A-Z0-9]+)-(\d+[a-z]?)-(\d+)$') # '{Set ID}-{Card ID}-{Art Number}'
     alternate_art_suffix = 'a'
 
-    def is_tts_line(line) -> bool:
+    def is_riftmana_tts_line(line) -> bool:
         return bool(pattern.match(line))
 
-    def extract_tts_card_data(line) -> card_data_tuple:
+    def extract_riftmana_tts_card_data(line) -> card_data_tuple:
         match = pattern.match(line)
         if match:
             card_number = f'{ match.group(1).strip() }-{ match.group(2).strip() }'
@@ -55,10 +57,10 @@ def parse_tts(deck_text: str, handle_card: Callable):
 
             return ('', card_number, 1)
 
-    def split_tts_deck(deck_text: str) -> Set[str]:
+    def split_riftmana_tts_deck(deck_text: str) -> Set[str]:
         return deck_text.strip().split(' ')
 
-    parse_deck_helper(deck_text, split_tts_deck, is_tts_line, extract_tts_card_data, handle_card)
+    parse_deck_helper(deck_text, split_riftmana_tts_deck, is_riftmana_tts_line, extract_riftmana_tts_card_data, handle_card)
 
 def parse_pixelborn(deck_text: str, handle_card: Callable):
     pattern = compile(r'^([A-Z0-9]+)-(\d+[a-z]?)-(\d+)$') # '{Set ID}-{Card ID}-{Art Number}'
@@ -106,11 +108,11 @@ def parse_piltover_archive(deck_text: str, handle_card: Callable):
 class DeckFormat(str, Enum):
     PILTOVER = 'piltover_archive'
     PIXELBORN = 'pixelborn'
-    TTS = 'tts'
+    RIFTMANA_TTS = 'riftmana_tts'
 
 def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable):
-    if format == DeckFormat.TTS:
-        parse_tts(deck_text, handle_card)
+    if format == DeckFormat.RIFTMANA_TTS:
+        parse_riftmana_tts(deck_text, handle_card)
     elif format == DeckFormat.PIXELBORN:
         parse_pixelborn(deck_text, handle_card)
     elif format == DeckFormat.PILTOVER:

@@ -1,5 +1,5 @@
-from re import compile
 from enum import Enum
+from re import compile
 from typing import Callable, Tuple
 from xml.etree import ElementTree
 
@@ -85,12 +85,15 @@ def parse_octgn(deck_text: str, handle_card: Callable) -> None:
     if len(error_lines) > 0:
         print(f'Errors: {error_lines}')
 
-def parse_tts(deck_text: str, handle_card: Callable) -> None:
+def parse_materiahunter_tts(deck_text: str, handle_card: Callable) -> None:
+    # The Tabletop Simulator export from Materia Hunter has a header and section
+    # lines, such as 'Forward(28):'. Its card lines are '{Quantity} {Name} ({Serial Code})',
+    # like the Untap format, and the Untap parser skips the other lines.
     parse_untap(deck_text, handle_card)
 
 class DeckFormat(str, Enum):
+    MATERIAHUNTER_TTS = 'materiahunter_tts'
     OCTGN_XML = 'octgn_xml'
-    TABLETOP_SIMULATOR = 'tts'
     UNTAP = 'untap'
 
 def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable) -> None:
@@ -98,8 +101,8 @@ def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable) -> Non
         return parse_untap(deck_text, handle_card)
     elif format == DeckFormat.OCTGN_XML:
         return parse_octgn(deck_text, handle_card)
-    elif format == DeckFormat.TABLETOP_SIMULATOR:
-        return parse_tts(deck_text, handle_card)
+    elif format == DeckFormat.MATERIAHUNTER_TTS:
+        return parse_materiahunter_tts(deck_text, handle_card)
     else:
         raise ValueError('Unrecognized deck format.')
 

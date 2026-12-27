@@ -1,8 +1,8 @@
-from re import compile
-from enum import Enum
 from _collections_abc import Set
-from typing import Callable, Tuple
 from ast import literal_eval
+from enum import Enum
+from re import compile
+from typing import Callable, Tuple
 
 card_data_tuple = Tuple[str, str, int] # name, card code, quantity
 
@@ -38,23 +38,25 @@ def parse_deck_helper(
     if len(error_lines) > 0:
         print(f'Errors: {error_lines}')
 
-def parse_tts(deck_text: str, handle_card: Callable):
+def parse_digimoncarddev_tts(deck_text: str, handle_card: Callable):
+    # The Tabletop Simulator export from digimoncard.dev: a JSON array with a
+    # header string, then one card code for each copy of a card.
     pattern = compile(r'^([a-zA-Z0-9]+-\d+)$') # '{card code}'
 
-    def is_tts_line(line) -> bool:
+    def is_digimoncarddev_tts_line(line) -> bool:
         return bool(pattern.match(line))
 
-    def extract_tts_card_data(line) -> card_data_tuple:
+    def extract_digimoncarddev_tts_card_data(line) -> card_data_tuple:
         match = pattern.match(line)
         if match:
             card_code = f'{ match.group(1).strip() }'
 
             return ('', card_code, 1)
 
-    def split_tts_deck(deck_text: str) -> Set[str]:
+    def split_digimoncarddev_tts_deck(deck_text: str) -> Set[str]:
         return literal_eval(deck_text.strip())
 
-    parse_deck_helper(deck_text, handle_card, split_tts_deck, is_tts_line, extract_tts_card_data)
+    parse_deck_helper(deck_text, handle_card, split_digimoncarddev_tts_deck, is_digimoncarddev_tts_line, extract_digimoncarddev_tts_card_data)
 
 def parse_digimoncardio(deck_text: str, handle_card: Callable):
     pattern = compile(r'^(\d+)\s+(.+?)\s+([A-Z0-9]+-\d+)\s*$') # '{quantity} {name} {card code}'
@@ -140,14 +142,14 @@ def parse_untap(deck_text: str, handle_card: Callable):
 class DeckFormat(str, Enum):
     DIGIMONCARDAPP = 'digimoncardapp'
     DIGIMONCARDDEV = 'digimoncarddev'
+    DIGIMONCARDDEV_TTS = 'digimoncarddev_tts'
     DIGIMONCARDIO = 'digimoncardio'
     DIGIMONMETA = 'digimonmeta'
-    TTS = 'tts'
     UNTAP = 'untap'
 
 def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable):
-    if format == DeckFormat.TTS:
-        parse_tts(deck_text, handle_card)
+    if format == DeckFormat.DIGIMONCARDDEV_TTS:
+        parse_digimoncarddev_tts(deck_text, handle_card)
     elif format == DeckFormat.DIGIMONCARDIO:
         parse_digimoncardio(deck_text, handle_card)
     elif format == DeckFormat.DIGIMONCARDDEV:

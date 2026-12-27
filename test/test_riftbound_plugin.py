@@ -5,18 +5,18 @@ Tests deck format parsing and image fetching from Piltover Archive/Riftmana.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.riftbound.deck_formats import DeckFormat, parse_deck, parse_tts
-from plugins.riftbound.api import request_api, get_handle_card, ImageServer
-
+from plugins.riftbound.api import ImageServer, get_handle_card, request_api
+from plugins.riftbound.deck_formats import DeckFormat, parse_deck, parse_riftmana_tts
 
 # --- Unit Tests for Deck Format Parsing ---
 
 class TestTTSFormat:
     """Test Tabletop Simulator format parsing."""
 
-    def test_parse_tts(self):
+    def test_parse_riftmana_tts(self):
         """Test parsing TTS format (space-separated card codes)."""
         deck_text = "OGN-265-1 OGN-246-1 OGN-245-1"
 
@@ -28,7 +28,7 @@ class TestTTSFormat:
                 'quantity': quantity
             })
 
-        parse_tts(deck_text, collect_card)
+        parse_riftmana_tts(deck_text, collect_card)
 
         assert len(parsed_cards) == 3
         assert parsed_cards[0]['card_number'] == "OGN-265"
@@ -83,7 +83,7 @@ class TestFullFetchWorkflow:
         deck_text = "OGN-265-1"
 
         handle_card = get_handle_card(ImageServer.PILTOVER, front_dir)
-        parse_deck(deck_text, DeckFormat.TTS, handle_card)
+        parse_deck(deck_text, DeckFormat.RIFTMANA_TTS, handle_card)
 
         # Check that at least one image was created
         files = os.listdir(front_dir)
