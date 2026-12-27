@@ -23,24 +23,32 @@ Window Size Strategy:
     adjust WINDOW_WIDTH and WINDOW_HEIGHT.
 """
 
+import json
 import os
+import platform
 import re
+import subprocess
 import sys
 import time
-import subprocess
-import json
-from pathlib import Path
 from dataclasses import dataclass
-from typing import Optional
 from enum import Enum
-import platform
+from pathlib import Path
+from typing import Optional
 
 import click
 
-from enums import Orientation, Variant, Unit
-from utilities import load_layout_config, get_all_paper_size_names, resolve_paper_size_alias, LayoutConfig, resolve_cutting_templates_dir, BORDERLESS_EXPANSION_MM, BORDERLESS_INSET_MM
-import size_convert
 import page_manager
+import size_convert
+from enums import Orientation, Unit, Variant
+from utilities import (
+    BORDERLESS_EXPANSION_MM,
+    BORDERLESS_INSET_MM,
+    LayoutConfig,
+    get_all_paper_size_names,
+    load_layout_config,
+    resolve_cutting_templates_dir,
+    resolve_paper_size_alias,
+)
 
 # Platform check - this script only works on Windows
 if platform.system() != "Windows":
@@ -55,12 +63,12 @@ if platform.system() != "Windows":
 # pyautogui: Used for mouse/keyboard automation (clicking UI elements, typing, hotkeys).
 # FAILSAFE=True enables abort-by-moving-mouse-to-corner safety feature.
 import pyautogui
+
 pyautogui.FAILSAFE = True
 
 # pywinauto: Used for window management (connecting to app, resizing, positioning).
 # The win32 backend is used throughout for move_window() and rectangle() methods.
 from pywinauto import Application
-
 
 # =============================================================================
 # Configuration

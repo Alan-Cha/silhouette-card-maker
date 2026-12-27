@@ -5,11 +5,16 @@ Tests API integration with sorcerytcg.com (formerly curiosa.io).
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.sorcery_contested_realm.curiosa import get_curiosa_decklist, get_handle_card, SORCERY_API_BASE, DECK_ENDPOINT
+from plugins.sorcery_contested_realm.curiosa import (
+    DECK_ENDPOINT,
+    SORCERY_API_BASE,
+    get_curiosa_decklist,
+    get_handle_card,
+)
 from plugins.sorcery_contested_realm.deck_formats import DeckFormat, parse_deck
-
 
 # --- Unit Tests ---
 

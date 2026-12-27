@@ -2,8 +2,17 @@ import os
 import re
 
 import click
-from utilities import Registration, FitMode, generate_pdf, load_layout_config, get_all_card_size_names, get_all_paper_size_names, get_all_specialty_layout_names
+
 from enums import Orientation
+from utilities import (
+    FitMode,
+    Registration,
+    generate_pdf,
+    get_all_card_size_names,
+    get_all_paper_size_names,
+    get_all_specialty_layout_names,
+    load_layout_config,
+)
 
 front_directory = os.path.join('game', 'front')
 back_directory = os.path.join('game', 'back')

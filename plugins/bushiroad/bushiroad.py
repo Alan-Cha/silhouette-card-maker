@@ -1,9 +1,10 @@
-from os import path
-from io import BytesIO
-from requests import Response, Session
-from time import sleep
-from PIL import Image
 from enum import Enum
+from io import BytesIO
+from os import path
+from time import sleep
+
+from PIL import Image
+from requests import Response, Session
 
 from utilities import clean_file_name
 

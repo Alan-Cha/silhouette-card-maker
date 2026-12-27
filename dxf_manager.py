@@ -1,9 +1,11 @@
 import math
-import ezdxf
 import re
-import size_convert
-from ezdxf import units
 from typing import List
+
+import ezdxf
+from ezdxf import units
+
+import size_convert
 
 # Write fixed timestamps and GUIDs so regenerated files are deterministic.
 ezdxf.options.write_fixed_meta_data_for_testing = True

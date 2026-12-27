@@ -16,8 +16,9 @@ import click
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from click.testing import CliRunner
+
 from create_pdf import cli
-from pdf_cases import IMAGES_DIR, BACK_DIR, DS_DIR, EXPECTED_DIR, TEST_CASES
+from pdf_cases import BACK_DIR, DS_DIR, EXPECTED_DIR, IMAGES_DIR, TEST_CASES
 
 
 def generate_expected_images(generate_new: bool = False):

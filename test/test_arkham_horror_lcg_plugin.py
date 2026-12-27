@@ -12,9 +12,17 @@ import pytest
 from PIL import Image
 
 from plugins.arkham_horror_lcg import api
-from plugins.arkham_horror_lcg.deck_formats import DeckFormat, DECK_URL_PATTERN, handle_slots, parse_deck
-from plugins.arkham_horror_lcg.api import fetch_arkhamdb_deck, fetch_card_json, get_handle_card
-
+from plugins.arkham_horror_lcg.api import (
+    fetch_arkhamdb_deck,
+    fetch_card_json,
+    get_handle_card,
+)
+from plugins.arkham_horror_lcg.deck_formats import (
+    DECK_URL_PATTERN,
+    DeckFormat,
+    handle_slots,
+    parse_deck,
+)
 
 # --- Unit Tests ---
 

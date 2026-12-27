@@ -5,11 +5,11 @@ Tests deck format parsing and image fetching from Altered.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.altered.deck_formats import DeckFormat, parse_deck, parse_ajordat
-from plugins.altered.altered import request_altered, get_handle_card
-
+from plugins.altered.altered import get_handle_card, request_altered
+from plugins.altered.deck_formats import DeckFormat, parse_ajordat, parse_deck
 
 # --- Unit Tests for Deck Format Parsing ---
 

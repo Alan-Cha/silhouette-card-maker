@@ -1,8 +1,8 @@
-from re import compile
-from enum import Enum
 from _collections_abc import Set
-from typing import Callable, Dict, Optional, Tuple
 from base64 import b64decode
+from enum import Enum
+from re import compile
+from typing import Callable, Dict, Optional, Tuple
 
 from .api import fetch_card_number
 

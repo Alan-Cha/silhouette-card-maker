@@ -1,5 +1,5 @@
-from re import compile
 from enum import Enum
+from re import compile
 from typing import Callable, Tuple
 from xml.etree import ElementTree
 

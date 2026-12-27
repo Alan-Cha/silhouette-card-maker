@@ -5,11 +5,21 @@ Tests deck format parsing and image fetching from Square Enix.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.final_fantasy.deck_formats import DeckFormat, parse_deck, parse_untap, parse_octgn, parse_tts
-from plugins.final_fantasy.fftcg import get_card_art_from_fftcg, request_fftcg, get_handle_card
-
+from plugins.final_fantasy.deck_formats import (
+    DeckFormat,
+    parse_deck,
+    parse_octgn,
+    parse_tts,
+    parse_untap,
+)
+from plugins.final_fantasy.fftcg import (
+    get_card_art_from_fftcg,
+    get_handle_card,
+    request_fftcg,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

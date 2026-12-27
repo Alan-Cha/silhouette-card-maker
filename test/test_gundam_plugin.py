@@ -5,18 +5,23 @@ Tests deck format parsing and image fetching.
 import os
 import shutil
 import tempfile
+
 import pytest
 
 from plugins.gundam.deck_formats import (
     DeckFormat,
     parse_deck,
     parse_deckplanet,
-    parse_limitless,
     parse_egman,
     parse_exburst,
+    parse_limitless,
 )
-from plugins.gundam.gundam import CARD_ART_URL_TEMPLATE, request_bandai, get_handle_card, to_image_card_number
-
+from plugins.gundam.gundam import (
+    CARD_ART_URL_TEMPLATE,
+    get_handle_card,
+    request_bandai,
+    to_image_card_number,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

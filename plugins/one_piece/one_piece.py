@@ -1,6 +1,7 @@
 from os import path
-from requests import Response, Session
 from time import sleep
+
+from requests import Response, Session
 
 CARD_ART_URL_TEMPLATE = 'https://en.onepiece-cardgame.com/images/cardlist/card/{card_number}.png'
 

@@ -1,6 +1,6 @@
 import re
 
-    
+
 def size_to_pixel(size_string, ppi):    
     float_pattern = r"(?:\d+\.\d*|\.\d+|\d+)"  # matches 1.0, .5, or 2
     
