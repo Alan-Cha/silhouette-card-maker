@@ -146,7 +146,7 @@ class TestOCTGNFormat:
         assert parsed_cards[0]['category'] == ""
 
 
-class TestTTSFormat:
+class TestMateriaHunterTTSFormat:
     """Test Tabletop Simulator format parsing (alias for Untap format)."""
 
     def test_parse_materiahunter_tts_basic(self):

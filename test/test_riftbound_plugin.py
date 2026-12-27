@@ -13,7 +13,7 @@ from plugins.riftbound.deck_formats import DeckFormat, parse_deck, parse_riftman
 
 # --- Unit Tests for Deck Format Parsing ---
 
-class TestTTSFormat:
+class TestRiftmanaTTSFormat:
     """Test Tabletop Simulator format parsing."""
 
     def test_parse_riftmana_tts(self):

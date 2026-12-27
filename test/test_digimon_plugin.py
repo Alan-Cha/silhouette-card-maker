@@ -21,7 +21,7 @@ from plugins.digimon.digimoncard import get_handle_card, request_digimon
 
 # --- Unit Tests for Deck Format Parsing ---
 
-class TestTTSFormat:
+class TestDigimoncarddevTTSFormat:
     """Test Tabletop Simulator format parsing."""
 
     def test_parse_digimoncarddev_tts(self):
