@@ -86,6 +86,8 @@ The [Yu-Gi-Oh!]({{% ref "../plugins/yugioh" %}}) plugin supports **YDK** and **Y
 
 The [Altered]({{% ref "../plugins/altered" %}}) plugin supports **Ajordat** format.
 
+The [Arkham Horror: The Card Game]({{% ref "../plugins/arkham_horror_lcg" %}}) plugin supports **ArkhamDB** format.
+
 The [Ashes Reborn]({{% ref "../plugins/ashes_reborn" %}}) plugin supports **Ashes** and **Ashes DB** formats.
 
 The [Bushiroad]({{% ref "../plugins/bushiroad" %}}) plugin supports **Bushiroad Deck Log** format for Cardfight Vanguard, Shadowverse: Evolve, Weiss Schwarz, Godzilla Card Game, and hololive.
@@ -103,6 +105,10 @@ The [Flesh and Blood]({{% ref "../plugins/flesh_and_blood" %}}) plugin supports 
 The [Grand Archive]({{% ref "../plugins/grand_archive" %}}) plugin supports **Omnideck** format.
 
 The [Gundam]({{% ref "../plugins/gundam" %}}) plugin supports **DeckPlanet**, **Egman Events**, **ExBurst**, and **Limitless TCG** formats.
+
+The [KeyForge]({{% ref "../plugins/keyforge" %}}) plugin supports **Master Vault** (including **Decks of KeyForge** links) and **Archon Arcana** formats.
+
+The [Lord of the Rings: Living Card Game]({{% ref "../plugins/lotr_lcg" %}}) plugin supports **RingsDB decklists**, **RingsDB fellowships**, and **RingsDB scenarios**, using user-supplied local back scans.
 
 The [Lorcana]({{% ref "../plugins/lorcana" %}}) plugin supports **Dreamborn** format.
 
