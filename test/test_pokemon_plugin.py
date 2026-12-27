@@ -1,15 +1,23 @@
 """
 Tests for the Pokemon plugin.
-Tests deck format parsing and image fetching from the Limitless CDN and pokemontcg.io.
+Tests deck format parsing and image fetching from the Limitless CDN, the
+pokemontcg.io images CDN, and TCGdex.
 """
 import os
 import shutil
 import tempfile
+
 import pytest
 
 from plugins.pokemon.deck_formats import DeckFormat, parse_deck, parse_limitless
-from plugins.pokemon.limitless import request_limitless, get_handle_card
-
+from plugins.pokemon.limitless import (
+    fetch_card_from_limitless,
+    fetch_card_from_tcgdex,
+    get_handle_card,
+    limitless_card_numbers,
+    normalize_card_number,
+    request,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 
@@ -80,6 +88,35 @@ class TestLimitlessFormat:
         assert not pattern.match("Pikachu ex SVI 047")  # No quantity
 
 
+class TestCardNumbers:
+    """Test how card numbers are matched to Limitless and TCGdex numbers."""
+
+    @pytest.mark.parametrize('set_id, card_number, expected', [
+        ('SVI', '47', ['047']),
+        ('SVI', '047', ['047']),
+        ('CEL', '15A', ['15A']),
+        # Promo numbers lose their letter prefix on Limitless
+        ('SMP', 'SM60', ['SM60', '060']),
+        ('SP', 'SWSH063', ['SWSH063', '063']),
+        # Subset numbers keep their prefix, since "003" is another card in the set
+        ('BRS', 'TG03', ['TG03', 'TG3']),
+        ('CRZ', 'GG4', ['GG4', 'GG04']),
+    ])
+    def test_limitless_card_numbers(self, set_id, card_number, expected):
+        assert limitless_card_numbers(set_id, card_number) == expected
+
+    @pytest.mark.parametrize('card_number, expected', [
+        ('4', '4'),
+        ('004', '4'),
+        ('swsh092', 'SWSH92'),
+        ('TG03', 'TG3'),
+        ('15a', '15A'),
+        ('?', '?'),
+    ])
+    def test_normalize_card_number(self, card_number, expected):
+        assert normalize_card_number(card_number) == expected
+
+
 # --- Integration Tests for API and Image Fetching ---
 
 @pytest.mark.integration
@@ -89,11 +126,36 @@ class TestLimitlessAPI:
     def test_limitless_cdn_availability(self):
         """Test that the Limitless CDN is available and responding."""
         # Pikachu ex from Scarlet & Violet base set
-        response = request_limitless(
+        response = request(
             "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVI/SVI_047_R_EN_LG.png"
         )
         assert response.status_code == 200
         assert len(response.content) > 0
+
+
+@pytest.mark.integration
+class TestImageSources:
+    """Test each image source that the plugin falls back to."""
+
+    def test_limitless_promo_number(self):
+        """Promo numbers such as "SM60" are found without their prefix."""
+        assert fetch_card_from_limitless('SMP', 'SM60')
+
+    def test_limitless_trainer_gallery_number(self):
+        """Trainer Gallery numbers such as "TG03" are found without leading zeros."""
+        assert fetch_card_from_limitless('BRS', 'TG03')
+
+    def test_limitless_pocket(self):
+        """Pokemon Pocket cards come from the Limitless Pocket CDN."""
+        assert fetch_card_from_limitless('A1', '94')
+
+    def test_tcgdex(self):
+        """TCGdex finds cards by name and number."""
+        assert len(fetch_card_from_tcgdex('Charmander', 'SWSH092')) > 0
+
+    def test_tcgdex_no_match(self):
+        with pytest.raises(Exception, match='No results found on TCGdex'):
+            fetch_card_from_tcgdex('Charmander', '9999')
 
 
 @pytest.mark.integration
@@ -138,3 +200,15 @@ class TestFullFetchWorkflow:
         for f in files:
             file_path = os.path.join(front_dir, f)
             assert os.path.getsize(file_path) > 0
+
+    def test_fetch_old_set_and_ptcgl_promo(self, temp_dirs):
+        """Test cards from a pre-HGSS set and a Pokemon TCG Live promo set code."""
+        front_dir = temp_dirs
+
+        deck_text = "1 Zapdos BS 16\n1 Pecharunt PR-SV 149\n1 Pikachu A1 94"
+
+        handle_card = get_handle_card(front_dir)
+        parse_deck(deck_text, DeckFormat.LIMITLESS, handle_card)
+
+        files = os.listdir(front_dir)
+        assert len(files) == 3
