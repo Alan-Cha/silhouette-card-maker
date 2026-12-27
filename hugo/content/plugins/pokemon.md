@@ -3,7 +3,7 @@ title: 'Pokemon'
 weight: 2
 ---
 
-This plugin reads a decklist, automatically fetches card art from [Limitless](https://limitlesstcg.com/) and other sources (see [Image Sources](#image-sources)) and puts them in the proper `game/` directories.
+This plugin reads a decklist, automatically fetches card art from [various image sources](#image-sources) and puts them in the proper `game/` directories.
 
 This plugin supports decklist exports from [Limitless](https://limitlesstcg.com/) for both Pokemon TCG and Pokemon Pocket. To learn more, see [here](#formats).
 
