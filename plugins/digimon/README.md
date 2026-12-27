@@ -95,8 +95,6 @@ BT9-109 X Antibody 4
 
 Tabletop Simulator export from [digimoncard.dev](https://digimoncard.dev). In the deck editor, export the deck to TTS.
 
-The [UPDATED V4 Automated Digimon Card Game (2020)](https://steamcommunity.com/sharedfiles/filedetails/?id=3303484555) Tabletop Simulator mod imports this format.
-
 ```
 ["Exported from https://digimoncard.dev","BT15-006","BT15-006","BT15-006","BT15-006","BT2-070","BT2-070","BT2-070","BT15-069","BT15-069","BT15-069","BT15-069","P-123","BT16-082","BT16-082","BT16-082","BT16-082","BT19-062","BT18-026","BT18-053","BT7-013","BT8-067","EX9-011","EX9-012","EX9-043","BT11-055","BT18-052","BT19-052","EX7-044","ST17-07","EX9-030","BT15-064","EX9-064","BT12-072","EX1-073","EX1-073","EX1-073","EX1-073","EX3-013","EX9-073","EX9-073","BT11-092","BT11-092","BT11-092","BT11-092","EX9-068","EX9-068","BT9-102","BT9-102","BT9-102","BT9-102","BT15-096","BT15-096","BT15-096","BT15-096"]
 ```
