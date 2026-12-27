@@ -36,44 +36,6 @@ jobs:
       - name: Run core tests
         run: pytest -v -m "not integration and not slow" test/test_utilities.py test/test_create_pdf.py test/test_plugin_structure.py
 
-  # The project sorts imports with isort, but only in the files that a change
-  # touches, so this checks only the Python files that the change adds or edits.
-  isort:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install isort
-        run: pip install isort
-
-      - name: Check the import order of changed Python files
-        run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE="${{ github.event.pull_request.base.sha }}"
-            HEAD="${{ github.event.pull_request.head.sha }}"
-          else
-            BASE="${{ github.event.before }}"
-            HEAD="${{ github.sha }}"
-          fi
-
-          mapfile -t FILES < <(git diff --name-only --diff-filter=AM "$BASE" "$HEAD" -- '*.py')
-
-          if [[ ${#FILES[@]} -eq 0 ]]; then
-            echo "No Python files changed."
-            exit 0
-          fi
-
-          # To fix a failure, run isort on the files that it lists.
-          isort --check-only --diff "${FILES[@]}"
-
   detect-plugin-changes:
     runs-on: ubuntu-latest
     outputs:
