@@ -11,9 +11,9 @@ import pytest
 
 from plugins.pokemon.deck_formats import DeckFormat, parse_deck, parse_limitless
 from plugins.pokemon.limitless import (
-    fetch_card_from_limitless,
     fetch_card_from_tcgdex,
     get_handle_card,
+    limitless_card_id,
     limitless_card_numbers,
     normalize_card_number,
     request,
@@ -88,6 +88,36 @@ class TestLimitlessFormat:
         assert not pattern.match("Pikachu ex SVI 047")  # No quantity
 
 
+class TestLimitlessCardId:
+    """Test undoing the Pokemon TCG Live changes that the Limitless export makes."""
+
+    @pytest.mark.parametrize('set_id, card_number, expected', [
+        # Cards that the export does not change
+        ('SVI', '47', ('SVI', '47')),
+        ('A1', '94', ('A1', '94')),
+        ('HIF', '50', ('HIF', '50')),
+        ('BRS', 'TG03', ('BRS', 'TG03')),
+        # Promo sets with Pokemon TCG Live set codes
+        ('PR-SV', '149', ('SVP', '149')),
+        ('PR-SW', '63', ('SP', '63')),
+        ('pr-sw', '63', ('SP', '63')),
+        # Basic energy by Pokemon TCG Live ID
+        ('Energy', '18', ('SUM', 'G')),
+        ('Energy', '19', ('SUM', 'R')),
+        ('Energy', '53', ('BRS', 'Y')),
+        ('Energy', '99', ('Energy', '99')),
+        # Gallery subsets
+        ('BRS-TG', '3', ('BRS', 'TG3')),
+        ('CRZ-GG', '44', ('CRZ', 'GG44')),
+        ('LTR-RC', '1', ('LTR', 'RC1')),
+        # Shiny vault cards numbered after the main set
+        ('HIF', '118', ('HIF', 'SV49')),
+        ('SHF', '180', ('SHF', 'SV107')),
+    ])
+    def test_limitless_card_id(self, set_id, card_number, expected):
+        assert limitless_card_id(set_id, card_number) == expected
+
+
 class TestCardNumbers:
     """Test how card numbers are matched to Limitless and TCGdex numbers."""
 
@@ -95,6 +125,7 @@ class TestCardNumbers:
         ('SVI', '47', ['047']),
         ('SVI', '047', ['047']),
         ('CEL', '15A', ['15A']),
+        ('SUM', 'R', ['R']),
         # Promo numbers lose their letter prefix on Limitless
         ('SMP', 'SM60', ['SM60', '060']),
         ('SP', 'SWSH063', ['SWSH063', '063']),
@@ -119,43 +150,74 @@ class TestCardNumbers:
 
 # --- Integration Tests for API and Image Fetching ---
 
-@pytest.mark.integration
-class TestLimitlessAPI:
-    """Test Limitless CDN requests."""
+LIMITLESS_TCG = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/'
+LIMITLESS_POCKET = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/'
+POKEMONTCG = 'https://images.pokemontcg.io/'
+TCGDEX = 'https://assets.tcgdex.net/en/'
 
-    def test_limitless_cdn_availability(self):
-        """Test that the Limitless CDN is available and responding."""
-        # Pikachu ex from Scarlet & Violet base set
-        response = request(
-            "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVI/SVI_047_R_EN_LG.png"
-        )
-        assert response.status_code == 200
-        assert len(response.content) > 0
+# Each decklist line, and the image that the plugin should download for it.
+# Covers every image source and every kind of card number in a Limitless export.
+CARD_SOURCES = [
+    # Limitless CDN, Pokemon TCG folder
+    ('1 Pikachu ex SVI 47', LIMITLESS_TCG + 'SVI/SVI_047_R_EN_LG.png'),
+    ('1 Mega Lucario ex MEG 77', LIMITLESS_TCG + 'MEG/MEG_077_R_EN_LG.png'),
+    ('1 Fire Energy SVE 2', LIMITLESS_TCG + 'SVE/SVE_002_R_EN_LG.png'),
+    ('1 Pecharunt SVP 149', LIMITLESS_TCG + 'SVP/SVP_149_R_EN_LG.png'),
+    ('1 Pecharunt PR-SV 149', LIMITLESS_TCG + 'SVP/SVP_149_R_EN_LG.png'),
+    ('1 Pikachu V PR-SW 63', LIMITLESS_TCG + 'SP/SP_063_R_EN_LG.png'),
+    ('1 Charizard-GX SMP SM60', LIMITLESS_TCG + 'SMP/SMP_060_R_EN_LG.png'),
+    ('1 Fire Energy Energy 19', LIMITLESS_TCG + 'SUM/SUM_R_R_EN_LG.png'),
+    ('1 Octillery BRS-TG 3', LIMITLESS_TCG + 'BRS/BRS_TG3_R_EN_LG.png'),
+    ('1 Octillery BRS TG03', LIMITLESS_TCG + 'BRS/BRS_TG3_R_EN_LG.png'),
+    ('1 Mewtwo VSTAR CRZ-GG 44', LIMITLESS_TCG + 'CRZ/CRZ_GG44_R_EN_LG.png'),
+    ('1 Charizard-GX HIF 118', LIMITLESS_TCG + 'HIF/HIF_SV49_R_EN_LG.png'),
+    ('1 Charizard VMAX SHF 180', LIMITLESS_TCG + 'SHF/SHF_SV107_R_EN_LG.png'),
+    # Limitless CDN, Pokemon TCG Pocket folder
+    ('1 Pikachu A1 94', LIMITLESS_POCKET + 'A1/A1_094_EN_SM.webp'),
+    ('1 Potion P-A 1', LIMITLESS_POCKET + 'P-A/P-A_001_EN_SM.webp'),
+    # pokemontcg.io images CDN, for sets that the Limitless CDN does not host
+    ('1 Zapdos BS 16', POKEMONTCG + 'base1/16_hires.png'),
+    ('1 Torterra LV.X DPP 9', POKEMONTCG + 'dpp/DP09_hires.png'),
+    # TCGdex, for cards that the CDNs miss, such as an unknown set code
+    ('1 Charmander XYZ SWSH092', TCGDEX + 'swsh/swshp/SWSH092/high.png'),
+]
 
 
 @pytest.mark.integration
 class TestImageSources:
-    """Test each image source that the plugin falls back to."""
+    """Test that each kind of card is downloaded from the right image."""
 
-    def test_limitless_promo_number(self):
-        """Promo numbers such as "SM60" are found without their prefix."""
-        assert fetch_card_from_limitless('SMP', 'SM60')
+    @pytest.fixture
+    def front_dir(self):
+        front_dir = tempfile.mkdtemp()
+        yield front_dir
+        shutil.rmtree(front_dir)
 
-    def test_limitless_trainer_gallery_number(self):
-        """Trainer Gallery numbers such as "TG03" are found without leading zeros."""
-        assert fetch_card_from_limitless('BRS', 'TG03')
+    @pytest.mark.parametrize('deck_text, expected_url', CARD_SOURCES)
+    def test_card_source(self, front_dir, deck_text, expected_url):
+        errors = []
+        def handle_card(index, name, set_id, card_no, quantity):
+            try:
+                get_handle_card(front_dir)(index, name, set_id, card_no, quantity)
+            except Exception as e:
+                errors.append(e)
 
-    def test_limitless_pocket(self):
-        """Pokemon Pocket cards come from the Limitless Pocket CDN."""
-        assert fetch_card_from_limitless('A1', '94')
+        parse_deck(deck_text, DeckFormat.LIMITLESS, handle_card)
 
-    def test_tcgdex(self):
-        """TCGdex finds cards by name and number."""
-        assert len(fetch_card_from_tcgdex('Charmander', 'SWSH092')) > 0
+        assert not errors
+        files = os.listdir(front_dir)
+        assert len(files) == 1
+        with open(os.path.join(front_dir, files[0]), 'rb') as f:
+            assert f.read() == request(expected_url).content
 
     def test_tcgdex_no_match(self):
         with pytest.raises(Exception, match='No results found on TCGdex'):
             fetch_card_from_tcgdex('Charmander', '9999')
+
+    def test_unknown_card_is_reported(self, front_dir):
+        with pytest.raises(Exception, match='Failed to fetch card'):
+            get_handle_card(front_dir)(1, 'Not A Real Card', 'XYZ', '9999')
+        assert os.listdir(front_dir) == []
 
 
 @pytest.mark.integration
@@ -200,15 +262,3 @@ class TestFullFetchWorkflow:
         for f in files:
             file_path = os.path.join(front_dir, f)
             assert os.path.getsize(file_path) > 0
-
-    def test_fetch_old_set_and_ptcgl_promo(self, temp_dirs):
-        """Test cards from a pre-HGSS set and a Pokemon TCG Live promo set code."""
-        front_dir = temp_dirs
-
-        deck_text = "1 Zapdos BS 16\n1 Pecharunt PR-SV 149\n1 Pikachu A1 94"
-
-        handle_card = get_handle_card(front_dir)
-        parse_deck(deck_text, DeckFormat.LIMITLESS, handle_card)
-
-        files = os.listdir(front_dir)
-        assert len(files) == 3
