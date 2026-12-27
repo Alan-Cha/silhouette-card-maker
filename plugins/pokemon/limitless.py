@@ -76,15 +76,25 @@ POKEMONTCG_NUMBER_PREFIX = {'DPP': 'DP'}
 # The tables below undo the changes that the Limitless decklist export makes
 # for Pokemon TCG Live. They copy the tables in the export code on
 # limitlesstcg.com (decklist-*.js), so a change there may need a change here.
+#
+# They need almost no maintenance. New sets need no entries, because the
+# export writes a regular set with the same set code that Limitless uses in its
+# image file names, such as "ASC 12" for ASC_012. Only these cards are changed:
+# - Promos (PTCGL_TO_LIMITLESS_SET_ID): the only table that may grow.
+# - Older basic energy and shiny vault cards: only in finished sets.
+# - Gallery cards: matched by a pattern, which also covers future sets.
 
 # The export writes these promo sets with Pokemon TCG Live set codes. If
 # Pokemon TCG Live adds a promo set, Limitless may add it to its export, and it
-# should be added here too. Until then, TCGdex finds those cards by name.
+# should be added here too. Until then, TCGdex finds those cards by name. The
+# export writes newer promo sets, such as Mega Evolution promos ("MEP 1"), with
+# the Limitless set code, which needs no entry.
 PTCGL_TO_LIMITLESS_SET_ID = {'PR-SW': 'SP', 'PR-SV': 'SVP'}
 
 # The export writes basic energy from these sets as "Energy <ID>". Limitless
 # numbers them by energy type letter, such as "SUM R" for Fire Energy.
-# These sets are complete and will not change.
+# These sets are complete, and newer basic energy has its own set code, such as
+# "SVE 2", which the export does not change. So this table will not change.
 PTCGL_ENERGY_ID_TO_LIMITLESS_CARD = {
     energy_id: (set_id, letter)
     for set_id, first_id in (('SUM', 18), ('TEU', 27), ('SSH', 36), ('BRS', 45))
@@ -92,11 +102,13 @@ PTCGL_ENERGY_ID_TO_LIMITLESS_CARD = {
 }
 
 # The export writes shiny vault cards as numbers after the main set: Hidden
-# Fates "SV49" becomes "HIF 118". These sets are complete and will not change.
+# Fates "SV49" becomes "HIF 118". Only these two sets have a shiny vault, and
+# both are complete, so this table will not change.
 SHINY_VAULT_NUMBER_OFFSET = {'HIF': 69, 'SHF': 73}
 
 # The export writes gallery cards with the subset in the set code: Brilliant
-# Stars "TG3" becomes "BRS-TG 3".
+# Stars "TG3" becomes "BRS-TG 3". This is a pattern, not a list of sets, so it
+# also covers galleries in future sets.
 GALLERY_SET_ID_PATTERN = compile(r'^(\w+)-(RC|TG|GG)$')
 
 # Limitless promo sets whose card numbers have a letter prefix that the
