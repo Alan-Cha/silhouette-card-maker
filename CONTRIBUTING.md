@@ -121,43 +121,43 @@ hugo server
 
 Use an existing plugin as a model. [`plugins/arkham_horror_lcg/`](plugins/arkham_horror_lcg/) is a small example that uses a JSON API. A plugin is named after the game, in snake case, such as `star_wars_unlimited`. In this section, `<game>` is that name.
 
-`test/test_plugin_structure.py` checks the items marked ✓ automatically. Reviewers check the rest.
+`test/test_plugin_structure.py` checks some of these items: the required files, the documentation entries, absolute imports, card names in file names, and the parts of the test file. Reviewers check the rest.
 
 ### Files
 
-- ✓ `plugins/<game>/fetch.py`: the Click CLI. It takes `DECK_PATH` and `FORMAT` arguments and calls `configure_console_encoding()`, `ensure_directory()`, and `read_decklist()` from `utilities.py`.
-- ✓ `plugins/<game>/deck_formats.py`: a `DeckFormat` enum and a parser for each decklist format.
+- `plugins/<game>/fetch.py`: the Click CLI. It takes `DECK_PATH` and `FORMAT` arguments and calls `configure_console_encoding()`, `ensure_directory()`, and `read_decklist()` from `utilities.py`.
+- `plugins/<game>/deck_formats.py`: a `DeckFormat` enum and a parser for each decklist format.
 - `plugins/<game>/<source>.py`: the client for the card database or website, named after it, such as `scryfall.py`.
-- ✓ `plugins/<game>/README.md`: written like the other plugin READMEs, with Basic Instructions, CLI Options, and an example of each format.
+- `plugins/<game>/README.md`: written like the other plugin READMEs, with Basic Instructions, CLI Options, and an example of each format.
 
 ### Code
 
-- ✓ Plugin modules import each other with absolute imports, such as `from plugins.<game>.api import ...`, not relative imports.
+- Plugin modules import each other with absolute imports, such as `from plugins.<game>.api import ...`, not relative imports.
 - Imports are sorted with isort. Run `pip install isort`, then `isort <file>` on each Python file you add or change. CI checks the Python files that a pull request changes.
 - Send requests through one helper function that sets a `user-agent` header, calls `raise_for_status()`, and waits between requests, such as `sleep(0.1)`. Use a longer wait if the site asks for one.
 - Check that an image response has an `image/` content type before you save it. Some sites answer a missing image with an HTML page.
 - Name image files `{index}{card name}{copy number}{extension}`, such as `3Lightning Bolt1.png`. The index is the line's position in the decklist.
-  - ✓ Pass card names through `clean_file_name()` from `utilities.py`. Do not remove spaces, punctuation, or accents.
+  - Pass card names through `clean_file_name()` from `utilities.py`. Do not remove spaces, punctuation, or accents.
   - If the source has no card name, the card code can take the place of the name.
   - Do not add separators such as `_` between the parts of the name.
 - Save the back of a double-sided card in `game/double_sided/` with the same file name as its front, so that `create_pdf.py` pairs them.
-- Rotate landscape cards to portrait with `image.rotate(-90, expand=True)` (clockwise).
+- Make the printed card match the real card. If a landscape card image must be rotated to portrait, rotate it in the direction that puts its front and back in the same orientation as the real card. The direction differs between games, so check it against real cards instead of copying another plugin.
 - When a card fails, print the error, continue with the next card, and print a summary of the failed lines at the end, as the other parsers do.
 
 ### Tests
 
-- ✓ `test/test_<game>_plugin.py`, laid out like the other plugin tests:
+- `test/test_<game>_plugin.py`, laid out like the other plugin tests:
   - A test class for each decklist format, using sample decklist text.
   - Tests for the client that mock the network.
-  - ✓ Unit tests that run without the network.
-  - ✓ A `TestFullFetchWorkflow` class with at least one test marked `@pytest.mark.integration` that fetches a real decklist.
+  - Unit tests that run without the network.
+  - A `TestFullFetchWorkflow` class with at least one test marked `@pytest.mark.integration` that fetches a real decklist.
 - Add the plugin to `PLUGINS` in `test/test_plugin_fetch_smoke.py`.
 - Run `pytest test/test_<game>_plugin.py test/test_plugin_structure.py test/test_plugin_fetch_smoke.py`, including the integration tests, before you open the pull request.
 
 ### Documentation
 
-- ✓ A Hugo page at `hugo/content/plugins/<game>.md`, with the same content as the plugin README.
-- ✓ An entry in each plugin list, in the same order as the other entries:
+- A Hugo page at `hugo/content/plugins/<game>.md`, with the same content as the plugin README.
+- An entry in each plugin list, in the same order as the other entries:
   - the Plugins section of `README.md`
   - the Plugins section of `hugo/content/docs/create.md`
   - `hugo/content/plugins/_index.md`
