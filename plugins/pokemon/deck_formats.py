@@ -1,7 +1,7 @@
 import json
 from collections import Counter
-from re import compile
 from enum import Enum
+from re import compile
 from typing import Callable, Tuple
 
 card_data_tuple = Tuple[str, int, str, str] # Name, Quantity, Set ID, Card Number
@@ -51,50 +51,61 @@ def parse_limitless(deck_text: str, handle_card: Callable) -> None:
 
     parse_deck_helper(deck_text, handle_card, is_limitless_line, extract_limitless_card_data)
 
-def parse_pkmtts(deck_text: str, handle_card: Callable) -> None:
-    # pokemoncard.io export: a JSON array of strings, one entry per physical
-    # card copy, formatted as '{set_id}-{card_no}' (plus a leading export
-    # header string, which is ignored). There's no per-line structure here,
-    # so this doesn't go through parse_deck_helper.
-    code_pattern = compile(r'^([a-zA-Z0-9]+)-(\d+)$')
+def parse_tts(deck_text: str, handle_card: Callable) -> None:
+    # The "TTS (Tabletop Simulator)" export from pokemoncard.io is a JSON array
+    # of strings. The first string is a header, such as "Exported from
+    # https://pokemoncard.io". Each other string is one copy of a card, as
+    # '{set ID}-{card number}', such as 'sv8pt5-4' or 'swshp-SWSH001'. Copies
+    # of the same card are next to each other, so they are counted into one
+    # line with a quantity. The export has no card names.
+    pattern = compile(r'^([A-Za-z0-9]+)-([A-Za-z0-9]+)$') # '{Set ID}-{Card Number}'
+
+    if not deck_text.strip():
+        return
 
     try:
-        data = json.loads(deck_text)
+        entries = json.loads(deck_text)
     except json.JSONDecodeError as e:
-        raise ValueError(f'Could not parse pkmtts export as JSON: {e}')
+        raise ValueError(f'Could not read the decklist as a JSON array: {e}')
 
-    codes = [entry for entry in data if isinstance(entry, str) and code_pattern.match(entry)]
-    counts = Counter(codes)
+    if not isinstance(entries, list):
+        raise ValueError('The decklist must be a JSON array of card codes.')
 
-    error_lines = []
-    index = 0
-    for code, quantity in counts.items():
-        index = index + 1
+    card_codes = Counter()
+    for entry in entries:
+        if isinstance(entry, str) and pattern.match(entry.strip()):
+            card_codes[entry.strip()] += 1
+        else:
+            print(f'Skipping: "{entry}"')
 
-        match = code_pattern.match(code)
-        set_id = match.group(1)
-        card_no = match.group(2)
-        name = ''  # pkmtts.io export doesn't include card names
+    if not card_codes:
+        return
 
-        parts = [f'Index: {index}', f'quantity: {quantity}', f'set: {set_id}', f'card number: {card_no}']
-        print(', '.join(parts))
-        try:
-            handle_card(index, name, set_id, card_no, quantity)
-        except Exception as e:
-            print(f'Error: {e}')
-            error_lines.append((code, e))
+    lines = '\n'.join(f'{quantity} {card_code}' for card_code, quantity in card_codes.items())
+    line_pattern = compile(r'^(\d+) ([A-Za-z0-9]+)-([A-Za-z0-9]+)$') # '{Quantity} {Set ID}-{Card Number}'
 
-    if len(error_lines) > 0:
-        print(f'Errors: {error_lines}')
+    def is_tts_line(line) -> bool:
+        return bool(line_pattern.match(line))
+
+    def extract_tts_card_data(line) -> card_data_tuple:
+        match = line_pattern.match(line)
+        if match:
+            quantity = int(match.group(1))
+            set_id = match.group(2)
+            card_number = match.group(3)
+
+            return ('', quantity, set_id, card_number)
+
+    parse_deck_helper(lines, handle_card, is_tts_line, extract_tts_card_data)
 
 class DeckFormat(str, Enum):
     LIMITLESS = 'limitless'
-    PKMTTS = 'pkmtts'
+    TTS = 'tts'
 
 def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable) -> None:
     if format == DeckFormat.LIMITLESS:
         return parse_limitless(deck_text, handle_card)
-    elif format == DeckFormat.PKMTTS:
-        return parse_pkmtts(deck_text, handle_card)
+    elif format == DeckFormat.TTS:
+        return parse_tts(deck_text, handle_card)
     else:
         raise ValueError('Unrecognized deck format.')
