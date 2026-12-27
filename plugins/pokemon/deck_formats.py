@@ -1,11 +1,18 @@
-from re import compile
 from enum import Enum
+from re import IGNORECASE, compile
 from typing import Callable, Tuple
 
 card_data_tuple = Tuple[str, int, str, str] # Name, Quantity, Set ID, Card Number
 
-def parse_deck_helper(deck_text: str, handle_card: Callable, is_card_line: Callable[[str], bool], extract_card_data: Callable[[str], card_data_tuple]) -> None:
+def parse_deck_helper(
+    deck_text: str,
+    handle_card: Callable,
+    is_card_line: Callable[[str], bool],
+    extract_card_data: Callable[[str], card_data_tuple],
+    is_ignored_line: Callable[[str], bool] = lambda line: False,
+) -> None:
     error_lines = []
+    unrecognized_lines = []
 
     index = 0
     for line in deck_text.strip().split('\n'):
@@ -25,14 +32,25 @@ def parse_deck_helper(deck_text: str, handle_card: Callable, is_card_line: Calla
                 print(f'Error: {e}')
                 error_lines.append((line, e))
 
-        else:
+        elif not line.strip() or is_ignored_line(line):
             print(f'Skipping: "{line}"')
+
+        else:
+            print(f'Error: "{line}" is not a card in this decklist format')
+            unrecognized_lines.append(line)
 
     if len(error_lines) > 0:
         print(f'Errors: {error_lines}')
 
+    if len(unrecognized_lines) > 0:
+        print(f'Lines not in this decklist format: {unrecognized_lines}')
+
 def parse_limitless(deck_text: str, handle_card: Callable) -> None:
-    pattern = compile(r'^(\d+)\s(.+)\s(\S+)\s(\S+)$') # '{Quantity} {Name} {Set} {Number}'
+    # '{Quantity} {Name} {Set} {Number}'. Numbers are letters and digits, such
+    # as "47", "SV49" or "R", so a number like "(62)" is not a card line.
+    pattern = compile(r'^(\d+)\s(.+)\s(\S+)\s([A-Za-z0-9]+)$')
+    # Section headers in the export, such as "Pokémon: 13" and "Trainer: 33"
+    section_header_pattern = compile(r'^(Pok[eé]mon|Trainer|Energy|Total Cards):\s*\d+$', IGNORECASE)
 
     def is_limitless_line(line) -> bool:
         return bool(pattern.match(line))
@@ -47,7 +65,10 @@ def parse_limitless(deck_text: str, handle_card: Callable) -> None:
 
             return (card_name, quantity, set_id, card_number)
 
-    parse_deck_helper(deck_text, handle_card, is_limitless_line, extract_limitless_card_data)
+    def is_section_header(line) -> bool:
+        return bool(section_header_pattern.match(line.strip()))
+
+    parse_deck_helper(deck_text, handle_card, is_limitless_line, extract_limitless_card_data, is_section_header)
 
 class DeckFormat(str, Enum):
     LIMITLESS = 'limitless'
