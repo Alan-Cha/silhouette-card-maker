@@ -18,7 +18,7 @@ front_directory = path.join(REPO_ROOT, 'game', 'front')
 
 HANDLE_CARD_GETTERS = {
     DeckFormat.LIMITLESS: get_limitless_handle_card,
-    DeckFormat.TTS: get_pokemoncard_io_handle_card,
+    DeckFormat.POKEMONCARDIO_TTS: get_pokemoncard_io_handle_card,
 }
 
 @command()

@@ -32,7 +32,7 @@ PLUGINS = [
     ('mtg', 'plugins.mtg.fetch', ['moxfield', 'archidekt', 'text']),
     ('netrunner', 'plugins.netrunner.fetch', ['netrunnerdb']),
     ('one_piece', 'plugins.one_piece.fetch', ['one_piece']),
-    ('pokemon', 'plugins.pokemon.fetch', ['limitless', 'tts']),
+    ('pokemon', 'plugins.pokemon.fetch', ['limitless', 'pokemoncardio_tts']),
     ('riftbound', 'plugins.riftbound.fetch', ['riftbound']),
     ('sorcery_contested_realm', 'plugins.sorcery_contested_realm.fetch', ['curiosa']),
     ('star_wars_unlimited', 'plugins.star_wars_unlimited.fetch', ['swudb']),

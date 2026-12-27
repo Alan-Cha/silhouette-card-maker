@@ -17,7 +17,7 @@ from plugins.pokemon.deck_formats import (
     DeckFormat,
     parse_deck,
     parse_limitless,
-    parse_tts,
+    parse_pokemoncardio_tts,
 )
 from plugins.pokemon.limitless import get_handle_card, request_limitless
 
@@ -90,7 +90,7 @@ class TestLimitlessFormat:
         assert not pattern.match("Pikachu ex SVI 047")  # No quantity
 
 
-class TestTTSFormat:
+class TestPokemonCardIoTTSFormat:
     """Test pokemoncard.io Tabletop Simulator format parsing."""
 
     def collect(self, deck_text):
@@ -104,10 +104,10 @@ class TestTTSFormat:
                 'quantity': quantity
             })
 
-        parse_tts(deck_text, collect_card)
+        parse_pokemoncardio_tts(deck_text, collect_card)
         return parsed_cards
 
-    def test_parse_tts_counts_copies(self):
+    def test_parse_pokemoncardio_tts_counts_copies(self):
         """Test that repeated card codes are counted into one card with a quantity."""
         deck_text = '["Exported from https://pokemoncard.io","sv8pt5-4","sv8pt5-4","sv6-130","sv6-130","sv6-130","me3-62"]'
 
@@ -119,7 +119,7 @@ class TestTTSFormat:
             {'index': 3, 'name': '', 'set_id': 'me3', 'card_no': '62', 'quantity': 1},
         ]
 
-    def test_parse_tts_card_numbers_with_letters(self):
+    def test_parse_pokemoncardio_tts_card_numbers_with_letters(self):
         """Test that promo and subset card numbers with letters are not dropped."""
         deck_text = '["Exported from https://pokemoncard.io","swshp-SWSH001","swsh12pt5gg-GG05","ex10-A"]'
 
@@ -131,7 +131,7 @@ class TestTTSFormat:
             ('ex10', 'A'),
         ]
 
-    def test_parse_tts_skips_header_and_invalid_entries(self, capsys):
+    def test_parse_pokemoncardio_tts_skips_header_and_invalid_entries(self, capsys):
         """Test that the header and entries that are not card codes are skipped and reported."""
         deck_text = '["Exported from https://pokemoncard.io","sv8pt5-4",42,"not a card"]'
 
@@ -143,22 +143,22 @@ class TestTTSFormat:
         assert 'Skipping: "42"' in output
         assert 'Skipping: "not a card"' in output
 
-    def test_parse_tts_empty_decklist(self):
+    def test_parse_pokemoncardio_tts_empty_decklist(self):
         """Test that an empty decklist has no cards."""
         assert self.collect('') == []
         assert self.collect('["Exported from https://pokemoncard.io"]') == []
 
-    def test_parse_tts_invalid_json(self):
+    def test_parse_pokemoncardio_tts_invalid_json(self):
         """Test that text that is not JSON raises a ValueError."""
         with pytest.raises(ValueError):
             self.collect('1 Pikachu ex SVI 047')
 
-    def test_parse_tts_not_an_array(self):
+    def test_parse_pokemoncardio_tts_not_an_array(self):
         """Test that JSON that is not an array raises a ValueError."""
         with pytest.raises(ValueError):
             self.collect('{"sv8pt5-4": 2}')
 
-    def test_parse_tts_continues_after_error(self, capsys):
+    def test_parse_pokemoncardio_tts_continues_after_error(self, capsys):
         """Test that a card that fails does not stop the other cards."""
         deck_text = '["sv8pt5-4","sv6-130"]'
         handled = []
@@ -167,15 +167,15 @@ class TestTTSFormat:
                 raise Exception('not found')
             handled.append(set_id)
 
-        parse_tts(deck_text, handle_card)
+        parse_pokemoncardio_tts(deck_text, handle_card)
 
         assert handled == ['sv6']
         assert 'Errors:' in capsys.readouterr().out
 
-    def test_parse_deck_dispatches_to_tts(self):
-        """Test that parse_deck accepts the tts format value."""
+    def test_parse_deck_dispatches_to_pokemoncardio_tts(self):
+        """Test that parse_deck accepts the pokemoncardio_tts format value."""
         parsed_cards = []
-        parse_deck('["sv8pt5-4"]', 'tts', lambda *args: parsed_cards.append(args))
+        parse_deck('["sv8pt5-4"]', 'pokemoncardio_tts', lambda *args: parsed_cards.append(args))
 
         assert len(parsed_cards) == 1
 
@@ -327,7 +327,7 @@ class TestFullFetchWorkflow:
         deck_text = '["Exported from https://pokemoncard.io","sv8pt5-4","sv8pt5-4","swshp-SWSH001"]'
 
         handle_card = pokemoncard_io.get_handle_card(front_dir)
-        parse_deck(deck_text, DeckFormat.TTS, handle_card)
+        parse_deck(deck_text, DeckFormat.POKEMONCARDIO_TTS, handle_card)
 
         files = sorted(os.listdir(front_dir))
         assert files == ['1sv8pt5-41.jpg', '1sv8pt5-42.jpg', '2swshp-SWSH0011.jpg']

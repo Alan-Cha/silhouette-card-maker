@@ -25,7 +25,7 @@ Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy)
 ## CLI Options
 
 ```
-Usage: fetch.py [OPTIONS] DECK_PATH {limitless|tts}
+Usage: fetch.py [OPTIONS] DECK_PATH {limitless|pokemoncardio_tts}
 
 Options:
   --help  Show this message and exit.
@@ -69,9 +69,9 @@ Energy: 20
 1 Legacy Energy TWM 167
 ```
 
-### `tts`
+### `pokemoncardio_tts`
 
-Tabletop Simulator format, from the "TTS (Tabletop Simulator)" option on the export page of a [PokemonCard](https://pokemoncard.io/) deck. Card images are fetched from PokemonCard.
+Tabletop Simulator export from [PokemonCard](https://pokemoncard.io/). On a deck's export page, choose the **TTS (Tabletop Simulator)** option. Card images are fetched from PokemonCard.
 
 ```
 ["Exported from https://pokemoncard.io","sv8pt5-4","sv8pt5-4","sv8pt5-71","sv8pt5-71","sv8pt5-71","sv8pt5-71","sv8pt5-72","sv8pt5-72","sv8pt5-72","sv8pt5-72","sv6-130","sv6-130","sv6-130","sv6pt5-38","me3-62","me2-14","sv8pt5-44","sv8pt5-44","sv5-144","sv5-144","sv5-144","sv5-144","me3-71","me3-71","me3-71","me3-71","sv6pt5-61","sv6pt5-61","me2pt5-198","me2pt5-198","me2pt5-198","me2pt5-198","me1-131","me1-131","me1-131","me1-131","sv6-165","me1-127","me2pt5-210","me2pt5-183","me2pt5-183","me2pt5-183","sv7-133","sv7-133","sv7-133","me2-87","me3-76","me1-119","me1-119","me1-119","me1-119","sv6pt5-98","sv6pt5-98","sv6pt5-98","sv3-230","sv3-230","sv3-230","sv3pt5-207","sv3pt5-207","sv3pt5-207"]
