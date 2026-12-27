@@ -1,9 +1,10 @@
 from os import path
-from requests import Response, Session
-from requests.exceptions import HTTPError
 from time import sleep
 
-from utilities import guess_extension
+from requests import Response, Session
+from requests.exceptions import HTTPError
+
+from utilities import clean_file_name, guess_extension
 
 LIMITLESS_TCG_URL_TEMPLATE = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/{set_id}/{set_id}_{card_no}_R_EN_LG.png'
 
@@ -44,8 +45,8 @@ LIMITLESS_TO_POKEMONTCG_SET_ID = {
     'P6': 'pop6', 'P7': 'pop7', 'P8': 'pop8', 'P9': 'pop9',
 }
 
-_failed_tcg_sets = set()
-_failed_pocket_sets = set()
+failed_tcg_sets = set()
+failed_pocket_sets = set()
 
 def request_limitless(query: str) -> Response:
     r = session.get(query, headers = {'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'})
@@ -94,20 +95,20 @@ def fetch_card(
     card_art = None
 
     # Try Pokemon TCG format first
-    if set_id not in _failed_tcg_sets:
+    if set_id not in failed_tcg_sets:
         try:
             url = LIMITLESS_TCG_URL_TEMPLATE.format(set_id=set_id, card_no=str(card_number).zfill(3))
             card_art = request_limitless(url).content
         except HTTPError:
-            _failed_tcg_sets.add(set_id)
+            failed_tcg_sets.add(set_id)
 
     # Fall back to Pokemon Pocket format
-    if card_art is None and set_id not in _failed_pocket_sets:
+    if card_art is None and set_id not in failed_pocket_sets:
         try:
             url = LIMITLESS_POCKET_URL_TEMPLATE.format(set_id=set_id, card_no=str(card_number).zfill(3))
             card_art = request_limitless(url).content
         except HTTPError:
-            _failed_pocket_sets.add(set_id)
+            failed_pocket_sets.add(set_id)
 
     # Fall back to pokemontcg.io images CDN (for older pre-HGSS sets not on
     # the Limitless CDN). Downloads the image directly without an API query.
@@ -129,7 +130,7 @@ def fetch_card(
     extension = guess_extension(card_art)
 
     for counter in range(quantity):
-        image_path = path.join(front_img_dir, f'{str(index)}{card_name}{str(counter + 1)}{extension}')
+        image_path = path.join(front_img_dir, f'{str(index)}{clean_file_name(card_name)}{str(counter + 1)}{extension}')
 
         with open(image_path, 'wb') as f:
             f.write(card_art)

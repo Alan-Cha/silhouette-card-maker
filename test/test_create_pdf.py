@@ -7,13 +7,15 @@ against pre-generated expected images (see test/generate_expected_images.py).
 """
 import os
 import tempfile
+from unittest.mock import patch
+
+import numpy as np
 import pytest
 from click.testing import CliRunner
-import numpy as np
 from PIL import Image, ImageChops
-from create_pdf import cli
-from pdf_cases import IMAGES_DIR, BACK_DIR, DS_DIR, EXPECTED_DIR, TEST_CASES
 
+from create_pdf import cli
+from pdf_cases import BACK_DIR, DS_DIR, EXPECTED_DIR, IMAGES_DIR, TEST_CASES
 
 # --- Smoke Test ---
 
@@ -30,6 +32,31 @@ def test_basic_create_pdf():
         ])
         assert result.exit_code == 0
         assert os.path.exists(output_path)
+
+
+def test_create_pdf_explains_permission_error():
+    """When the PDF cannot be written, e.g. because a viewer has it open, say so."""
+    runner = CliRunner()
+    with tempfile.TemporaryDirectory() as output_dir:
+        output_path = os.path.join(output_dir, 'game.pdf')
+        original_save = Image.Image.save
+
+        def save(image, fp, *args, **kwargs):
+            # Fail only for the output PDF, like a viewer holding it open on Windows.
+            if fp == output_path:
+                raise PermissionError(13, 'Permission denied')
+            return original_save(image, fp, *args, **kwargs)
+
+        with patch.object(Image.Image, 'save', save):
+            result = runner.invoke(cli, [
+                '--front_dir_path', 'test/basic/front',
+                '--back_dir_path', 'test/basic/back',
+                '--double_sided_dir_path', DS_DIR,
+                '--output_path', output_path,
+            ])
+        assert result.exit_code != 0
+        assert isinstance(result.exception, PermissionError)
+        assert 'Another program may have the PDF open' in str(result.exception)
 
 
 # --- Output Image Tests ---

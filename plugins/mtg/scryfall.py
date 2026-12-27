@@ -1,13 +1,14 @@
 import os
+import time
 from io import BytesIO
 from typing import List, Optional, Tuple
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
-import requests
-import time
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
+import requests
 from PIL import Image
 
-from .common import remove_nonalphanumeric, ScryfallLanguage, to_scryfall_api_lang
+from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
+from utilities import clean_file_name
 
 double_sided_layouts = ['transform', 'modal_dfc', 'double_faced_token', 'reversible_card', 'meld']
 
@@ -251,7 +252,7 @@ def fetch_card(
         fetch_card_art(
             index,
             quantity,
-            remove_nonalphanumeric(card_json['name']),
+            clean_file_name(card_json['name']),
             card_json['set'],
             card_json['collector_number'],
             card_json['layout'],
@@ -273,7 +274,7 @@ def fetch_card(
                             index,
                             quantity,
                             # Offsprint tokens have the same name as the card, so append _token to differentiate
-                            f'{remove_nonalphanumeric(related["name"])}_token',
+                            f'{clean_file_name(related["name"])}_token',
                             card_json["set"],
                             card_json["collector_number"],
                             card_json["layout"],
@@ -300,8 +301,8 @@ def fetch_card(
             card_json = search_json['data'][0]
             print(f'Found by flavor name: {card_json["name"]}')
 
-        # Filter out symbols from card names for use in filenames
-        clean_card_name = remove_nonalphanumeric(name)
+        # Remove the characters that file names cannot contain
+        clean_card_name = clean_file_name(name)
 
         set = card_json["set"]
         collector_number = card_json["collector_number"]
@@ -371,7 +372,7 @@ def fetch_card(
                             index,
                             quantity,
                             # Offsprint tokens have the same name as the card, so append _token to differentiate
-                            f'{remove_nonalphanumeric(related["name"])}_token',
+                            f'{clean_file_name(related["name"])}_token',
                             card_json["set"],
                             card_json["collector_number"],
                             card_json["layout"],

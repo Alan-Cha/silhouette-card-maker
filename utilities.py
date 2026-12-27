@@ -1,23 +1,25 @@
-from enum import Enum
+import codecs
 import itertools
 import json
 import math
-import filetype
 import os
 import re
 import sys
-from glob import glob
+from enum import Enum
+from glob import escape, glob
 from pathlib import Path
 from typing import Dict, List, Optional
 from xml.dom import ValidationErr
 
+import filetype
 from natsort import natsorted
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 from pydantic import BaseModel, model_validator
 
 import page_manager
 import size_convert
-from enums import Registration, Orientation, OrientationMode, Variant
+from enums import Orientation, OrientationMode, Registration, Variant
+
 
 def configure_console_encoding() -> None:
     """Reconfigure stdout/stderr to UTF-8, so printing non-ASCII card names
@@ -30,6 +32,40 @@ def configure_console_encoding() -> None:
                 stream.reconfigure(encoding='utf-8', errors='backslashreplace')
             except Exception:
                 pass
+
+def read_decklist(path: str) -> str:
+    """Read a decklist file as text.
+
+    Without an encoding, open() uses the system encoding. That is cp1252 on most
+    Windows computers, and it cannot decode many non-ASCII card names. So this
+    function sets the encoding:
+
+    - A file that starts with a UTF-16 byte order mark (BOM) is read as UTF-16.
+      Windows PowerShell 5.1 writes UTF-16 when you save output with >, and
+      Notepad writes it when you save as "Unicode".
+    - All other files are read as UTF-8. utf-8-sig also removes the UTF-8 BOM
+      that some Windows programs write. With plain utf-8, the BOM stays at the
+      start of the first line.
+
+    A decklist never contains a NUL character. A NUL usually means UTF-16 without
+    a BOM, or UTF-32. That file, and a file that is not valid UTF-8, cause a
+    ValueError that tells the user to save the decklist as UTF-8.
+    """
+    with open(path, 'rb') as decklist_file:
+        start = decklist_file.read(2)
+    is_utf16 = start in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+    encoding_name = 'UTF-16' if is_utf16 else 'UTF-8'
+
+    try:
+        with open(path, 'r', encoding='utf-16' if is_utf16 else 'utf-8-sig') as decklist_file:
+            text = decklist_file.read()
+    except UnicodeDecodeError as error:
+        raise ValueError(f'{path} is not a valid {encoding_name} text file ({error}). Save the decklist as UTF-8 and try again.') from error
+
+    if '\0' in text:
+        raise ValueError(f'{path} contains NUL characters, so it is not a UTF-8 text file. Save the decklist as UTF-8 and try again.')
+
+    return text
 
 # Specify directory locations
 # Use Path(__file__).parent to ensure paths work regardless of where script is run from
@@ -83,6 +119,16 @@ def guess_extension(data: bytes, default: str = '.png') -> str:
     """Sniff the file extension from raw image bytes, falling back to `default`."""
     kind = filetype.guess(data)
     return f'.{kind.extension}' if kind else default
+
+# Windows does not accept these characters in a file name. macOS and Linux do not accept '/'.
+INVALID_FILE_NAME_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+def clean_file_name(name: str) -> str:
+    """Remove the characters that a file name cannot contain on Windows, macOS, or Linux.
+
+    All other characters stay, including accents, Japanese text, spaces, and punctuation.
+    """
+    return INVALID_FILE_NAME_CHARACTERS.sub('', name)
 
 # Approximately 1.25mm of bleed assuming 300 PPI: ceil(1.25mm * 1in/25.4mm * 300ppi)
 MINIMUM_BLEED = 15
@@ -249,8 +295,7 @@ def load_layout_config() -> LayoutConfig:
 # BORDERLESS_EXPANSION_MM: how much to add to each paper dimension in Silhouette Studio
 #   so that the 10mm studio inset becomes BORDERLESS_INSET_MM on the real sheet.
 #   Formula: each side gains (MIN_REG_INSET_MM - BORDERLESS_INSET_MM), times 2 for both sides.
-_layout_config = load_layout_config()
-BORDERLESS_INSET_MM = size_convert.size_to_mm(_layout_config.defaults.registration.borderless.inset)
+BORDERLESS_INSET_MM = size_convert.size_to_mm(load_layout_config().defaults.registration.borderless.inset)
 BORDERLESS_EXPANSION_MM = (page_manager.MIN_REG_INSET_MM - BORDERLESS_INSET_MM) * 2
 
 
@@ -287,12 +332,12 @@ def get_all_card_size_names(layout_config: LayoutConfig) -> List[str]:
 
 def get_all_paper_size_names(layout_config: LayoutConfig) -> List[str]:
     """Return all valid paper size names: canonical names and their aliases.
-    letter, tabloid, a4, a3, arch_b first; then alphabetical; then names starting with a digit."""
+    letter, legal, tabloid, a4, a3, arch_b first; then alphabetical; then names starting with a digit."""
     names = list(layout_config.paper_sizes.keys())
     for paper_def in layout_config.paper_sizes.values():
         if paper_def.aliases:
             names.extend(paper_def.aliases)
-    priority = ["letter", "tabloid", "a4", "a3", "arch_b"]
+    priority = ["letter", "legal", "tabloid", "a4", "a3", "arch_b"]
     priority_names = [n for n in priority if n in names]
     rest = sorted((n for n in names if n not in priority), key=lambda n: (n[0].isdigit(), n))
     return priority_names + rest
@@ -897,8 +942,12 @@ def draw_outline(
         for y in y_pos:
             sx = math.floor(x * ppi_ratio)
             sy = math.floor(y * ppi_ratio)
+            # PIL draws rounded_rectangle bounds inclusive on both ends, but the card
+            # image itself occupies exactly scaled_w x scaled_h pixels starting at
+            # (sx, sy). Subtract 1 so the outline's right/bottom edge lands on the
+            # card's actual last pixel instead of one pixel past it.
             draw.rounded_rectangle(
-                [sx, sy, sx + scaled_w, sy + scaled_h],
+                [sx, sy, sx + scaled_w - 1, sy + scaled_h - 1],
                 radius=scaled_r,
                 outline='white',
                 width=1,
@@ -965,8 +1014,10 @@ def resolve_image_with_any_extension(path: str) -> str:
         return str(p)
 
     # Case 2: try to find any file with the same stem
-    pattern = str(p.with_suffix('')) + ".*"   # e.g. "card1.*"
-    matches = glob(pattern)
+    stem = str(p.with_suffix(''))
+    pattern = stem + ".*"   # e.g. "card1.*"
+    # Escape the stem so that [ and ] in card names do not act as glob patterns
+    matches = glob(escape(stem) + ".*")
 
     if len(matches) == 0:
         raise FileNotFoundError(f"Missing image: {pattern}")
@@ -1476,7 +1527,12 @@ def generate_pdf(
             )
 
         if len(pages) == 0:
-            print('No pages were generated')
+            open_cmd = {'darwin': 'open', 'win32': 'explorer'}.get(sys.platform, 'xdg-open')
+            front_dir = os.path.normpath(front_dir_path)
+            print(
+                f'No pages were generated because no supported card images were found in "{front_dir}".\n'
+                f'Add card images to this directory and try again. To open it, run: {open_cmd} "{front_dir}"'
+            )
             return
 
         # Load saved offset if available
@@ -1497,8 +1553,25 @@ def generate_pdf(
             print(f'Generated images: {output_path}')
 
         else:
-            pages[0].save(output_path, format='PDF', save_all=True, append_images=pages[1:], resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
+            save_pdf(pages, output_path, resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
             print(f'Generated PDF: {output_path}')
+
+
+def save_pdf(pages: List[Image.Image], output_path: str, **save_options) -> None:
+    """Save the pages as one PDF, with a clear message when the file cannot be written.
+
+    The file is always a PDF. Pillow does not guess the format from the file extension.
+
+    On Windows, saving fails with "Permission denied" while another program, such as a PDF viewer,
+    has the file open.
+    """
+    try:
+        pages[0].save(output_path, format='PDF', save_all=True, append_images=pages[1:], **save_options)
+    except PermissionError as error:
+        raise PermissionError(
+            f'Cannot save PDF to "{output_path}" because permission was denied. '
+            'Another program may have the PDF open. Please close the file and try again.'
+        ) from error
 
 
 class OffsetData(BaseModel):

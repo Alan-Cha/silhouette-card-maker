@@ -1,10 +1,13 @@
 from os import path
-from requests import Response, Session
+from re import compile, sub
 from time import sleep
-from re import sub, compile
-from urllib.parse import quote
-from PIL import Image
 from typing import Tuple
+from urllib.parse import quote
+
+from PIL import Image
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 session = Session()
 
@@ -84,7 +87,7 @@ def fetch_card(
     for counter in range(quantity):
         title_text = '' if title == '' else f',{title}'
 
-        output_file = OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=f'{name}{title_text}', quantity_counter=str(counter + 1))
+        output_file = OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=clean_file_name(f'{name}{title_text}'), quantity_counter=str(counter + 1))
 
         if front_art != None:
             front_image_path = path.join(front_img_dir, output_file)

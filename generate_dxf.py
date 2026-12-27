@@ -117,7 +117,7 @@ def generate_single_dxf(
     )
 
     num_cards = num_cols * num_rows
-    print(f"  {paper_size} + {card_size} ({variant}): {num_cols}x{num_rows} ({num_cards} cards), max_length={computed.max_length_mm}mm -> {output_file}")
+    print(f"  {paper_size} + {card_size} ({variant.value}): {num_cols}x{num_rows} ({num_cards} cards), orientation={orientation.value}, max_length={computed.max_length_mm}mm -> {output_file}")
     return num_cols, num_rows, computed.max_length_mm
 
 
@@ -138,12 +138,13 @@ def cli():
 @click.option("--paper_height", type=str, default=None, help="Paper length (longer dimension) as a size string (e.g. '11in', '297mm'). Requires --paper_width. Cannot be combined with --paper_size.")
 @click.option("--paper_width", type=str, default=None, help="Paper width (shorter dimension) as a size string (e.g. '8.5in', '210mm'). Requires --paper_height. Cannot be combined with --paper_size.")
 @click.option("--paper_name", type=str, default=None, help="Override the paper label used for the output filename and --save.")
-@click.option("--variant", type=click.Choice(["default", "borderless"], case_sensitive=False), default="default", show_default=True, help="Template variant.")
+@click.option("--variant", type=click.Choice([v.value for v in Variant], case_sensitive=False), default=Variant.DEFAULT.value, show_default=True, help="Template variant.")
 @click.option("--orientation", type=click.Choice([e.value for e in OrientationMode], case_sensitive=False), default=OrientationMode.OPTIMIZE.value, show_default=True, help="Page orientation: optimize (auto-select), landscape, or portrait.")
 @click.option("--save", is_flag=True, help="Save new card/paper sizes and layout combination to assets/layouts.json.")
 def single(output_file, paper_size, card_size, card_height, card_width, card_radius, paper_height, paper_width, card_name, paper_name, variant, orientation, save):
     """Generate a single DXF file with full control over output path."""
     config = load_layout_config()
+    variant = Variant(variant)
 
     output_path = Path(output_file)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -224,11 +225,11 @@ def single(output_file, paper_size, card_size, card_height, card_width, card_rad
     if paper_size and card_size:
         paper_layouts = config.layouts.get(paper_size, {})
         card_variants = paper_layouts.get(card_size, {})
-        if variant in card_variants:
-            version = card_variants[variant].version
+        if variant.value in card_variants:
+            version = card_variants[variant.value].version
 
     # Select appropriate registration settings for variant
-    if variant == "borderless":
+    if variant == Variant.BORDERLESS:
         reg = config.defaults.registration.borderless
     else:
         reg = config.defaults.registration.default
@@ -273,7 +274,7 @@ def single(output_file, paper_size, card_size, card_height, card_width, card_rad
     )
 
     num_cards = num_cols * num_rows
-    print(f"  {paper_label} + {card_label} ({variant}): {num_cols}x{num_rows} ({num_cards} cards), max_length={computed.max_length_mm}mm -> {output_path}")
+    print(f"  {paper_label} + {card_label} ({variant.value}): {num_cols}x{num_rows} ({num_cards} cards), orientation={resolved_orientation.value}, max_length={computed.max_length_mm}mm -> {output_path}")
 
     if save:
         # Prefer the extra file that already defines this card size (or, failing that, this
@@ -322,7 +323,7 @@ def single(output_file, paper_size, card_size, card_height, card_width, card_rad
         layout_exists = (
             paper_label in config.layouts
             and card_label in config.layouts.get(paper_label, {})
-            and variant in config.layouts[paper_label].get(card_label, {})
+            and variant.value in config.layouts[paper_label].get(card_label, {})
         )
 
         if not layout_exists:
@@ -330,14 +331,14 @@ def single(output_file, paper_size, card_size, card_height, card_width, card_rad
                 raw_config["layouts"][paper_label] = {}
             if card_label not in raw_config["layouts"][paper_label]:
                 raw_config["layouts"][paper_label][card_label] = {}
-            raw_config["layouts"][paper_label][card_label][variant] = {
+            raw_config["layouts"][paper_label][card_label][variant.value] = {
                 "orientation": resolved_orientation.value,
                 "version": version,
                 "num_rows": num_rows,
                 "num_cols": num_cols,
                 "registration": {"length": f"{computed.max_length_mm}mm"},
             }
-            print(f"  Saved new layout '{paper_label}' + '{card_label}' ({variant})")
+            print(f"  Saved new layout '{paper_label}' + '{card_label}' ({variant.value})")
             changed = True
 
         if changed:
@@ -531,7 +532,7 @@ def generate_all_optimized(config: LayoutConfig, out: Path):
                             preferred=preferred,
                         )
                     except ValueError:
-                        print(f"  {paper_size} + {card_size} ({variant}): no valid layout in either orientation, skipping")
+                        print(f"  {paper_size} + {card_size} ({variant.value}): no valid layout in either orientation, skipping")
                         continue
 
                     best_count = len(best_computed.x_pos) * len(best_computed.y_pos)
@@ -568,7 +569,7 @@ def generate_all_optimized(config: LayoutConfig, out: Path):
                         output_path=str(output_file),
                     )
 
-                    print(f"  {paper_size} + {card_size} ({variant}): {num_cols}x{num_rows} ({best_count} cards), max_length={best_computed.max_length_mm}mm -> {output_file}")
+                    print(f"  {paper_size} + {card_size} ({variant.value}): {num_cols}x{num_rows} ({best_count} cards), orientation={best_orientation.value}, max_length={best_computed.max_length_mm}mm -> {output_file}")
                     generated += 1
 
                 except Exception as e:

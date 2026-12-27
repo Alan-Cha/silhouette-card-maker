@@ -15,7 +15,7 @@ from plugins.gundam.deck_formats import (
     parse_egman,
     parse_exburst,
 )
-from plugins.gundam.gundam import request_bandai, get_handle_card
+from plugins.gundam.gundam import CARD_ART_URL_TEMPLATE, request_bandai, get_handle_card, to_image_card_number
 
 
 # --- Unit Tests for Deck Format Parsing ---
@@ -116,6 +116,37 @@ class TestExburstFormat:
         assert parsed_cards[0]['card_number'] == "ST04-008"
         assert parsed_cards[0]['quantity'] == 4
 
+    def test_parse_exburst_alternate_print(self):
+        """Test that ExBurst alternate print suffixes ('-ALT1', ...) are kept."""
+        deck_text = """4 x GD02-079-ALT1
+2 x ST01-001"""
+
+        parsed_cards = []
+        def collect_card(index, card_number, quantity):
+            parsed_cards.append(card_number)
+
+        parse_exburst(deck_text, collect_card)
+
+        assert parsed_cards == ["GD02-079-ALT1", "ST01-001"]
+
+
+class TestImageCardNumber:
+    """Test mapping decklist card numbers to official image names."""
+
+    def test_promo_suffix_maps_to_p1(self):
+        assert to_image_card_number('ST03-003_PR') == 'ST03-003_p1'
+        assert to_image_card_number('ST03-003_pr') == 'ST03-003_p1'
+
+    def test_exburst_alt_suffix_maps_to_same_number(self):
+        assert to_image_card_number('GD02-079-ALT1') == 'GD02-079_p1'
+        assert to_image_card_number('ST01-001-ALT8') == 'ST01-001_p8'
+
+    def test_other_numbers_unchanged(self):
+        assert to_image_card_number('ST03-003') == 'ST03-003'
+        assert to_image_card_number('GD01-024_p1') == 'GD01-024_p1'
+        # DeckPlanet '_PR2' and higher are deliberately not mapped
+        assert to_image_card_number('GD01-024_PR2') == 'GD01-024_PR2'
+
 
 # --- Integration Tests for API and Image Fetching ---
 
@@ -175,3 +206,46 @@ class TestFullFetchWorkflow:
         for f in files:
             file_path = os.path.join(front_dir, f)
             assert os.path.getsize(file_path) > 0
+
+    def test_fetch_promo_card_deckplanet(self, temp_dirs):
+        """Test fetching a DeckPlanet promo ('_PR') card saves a .webp image."""
+        front_dir = temp_dirs
+
+        deck_text = "2 Geara Zulu [ST03-003_PR]"
+
+        handle_card = get_handle_card(front_dir)
+        parse_deck(deck_text, DeckFormat.DECKPLANET, handle_card)
+
+        files = sorted(os.listdir(front_dir))
+        assert files == ['1ST03-003_PR1.webp', '1ST03-003_PR2.webp']
+
+    # Each case pairs a decklist line with the official image of the print it should download.
+    @pytest.mark.parametrize('deck_format, deck_line, official_number', [
+        # DeckPlanet, card with three alternate prints
+        (DeckFormat.DECKPLANET, '1 Wing Gundam Zero [GD01-024_PR]', 'GD01-024_p1'),
+        # ExBurst
+        (DeckFormat.EXBURST, '1 x GD02-079-ALT1', 'GD02-079_p1'),
+        (DeckFormat.EXBURST, '1 x ST01-001-ALT8', 'ST01-001_p8'),
+    ])
+    def test_fetch_alternate_print(self, temp_dirs, deck_format, deck_line, official_number):
+        """Test that an alternate print downloads the matching official image."""
+        front_dir = temp_dirs
+
+        handle_card = get_handle_card(front_dir)
+        parse_deck(deck_line, deck_format, handle_card)
+
+        files = os.listdir(front_dir)
+        assert len(files) == 1
+
+        expected = request_bandai(CARD_ART_URL_TEMPLATE.format(card_number=official_number)).content
+        with open(os.path.join(front_dir, files[0]), 'rb') as f:
+            assert f.read() == expected
+
+    def test_fetch_unmapped_deckplanet_alternate_print(self, temp_dirs):
+        """Test that DeckPlanet '_PR2' and higher fail instead of downloading a guessed print."""
+        front_dir = temp_dirs
+
+        handle_card = get_handle_card(front_dir)
+        parse_deck('1 Wing Gundam Zero [GD01-024_PR2]', DeckFormat.DECKPLANET, handle_card)
+
+        assert os.listdir(front_dir) == []

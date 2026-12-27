@@ -1,8 +1,11 @@
 from os import path
-from requests import Response, Session
-from time import sleep
 from re import sub
-from .deck_formats import Pitch
+from time import sleep
+
+from requests import Response, Session
+
+from plugins.flesh_and_blood.deck_formats import Pitch
+from utilities import clean_file_name
 
 # CardVault's card_id endpoint takes a deterministic slug rather than a search
 # query: <slugified-name>[-<pitch value>]. E.g. "Energy Potion" at blue pitch
@@ -41,7 +44,6 @@ def fetch_card(
     front_img_dir: str,
 ):
     # Look up card info by its deterministic card_id
-    sanitized = sub(r'[^A-Za-z0-9 ]+', '', name)
     card_id = build_card_id(name, pitch)
 
     url = CARD_URL_TEMPLATE.format(card_id=card_id)
@@ -85,7 +87,7 @@ def fetch_card(
         if card_art is not None:
             # Save image based on quantity
             for counter in range(quantity):
-                image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=sanitized, quantity_counter=str(counter+1)))
+                image_path = path.join(front_img_dir, OUTPUT_CARD_ART_FILE_TEMPLATE.format(deck_index=str(index), card_name=clean_file_name(name), quantity_counter=str(counter+1)))
 
                 with open(image_path, 'wb') as f:
                     f.write(card_art)

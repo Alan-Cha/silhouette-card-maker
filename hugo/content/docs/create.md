@@ -9,20 +9,22 @@ weight: 1
 
 ## Basic Usage
 
+{{% steps %}}
+
 ### Create a Python virtual environment
 ```sh
 python -m venv venv
 ```
 
 ### Activate the Python virtual environment
-{{< tabs items="macOS/Linux,Windows" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="macOS/Linux" >}}
 ```sh
 . venv/bin/activate
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="Windows" >}}
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
@@ -50,14 +52,14 @@ Put your back image in the `game/back/` folder.
 
 ### Run the script
 
-{{< tabs items="Letter size paper,A4 size paper" defaultIndex="0" >}}
+{{< tabs >}}
 
-  {{< tab >}}
+  {{< tab name="Letter size paper" >}}
 ```sh
 python create_pdf.py
 ```
   {{< /tab >}}
-  {{< tab >}}
+  {{< tab name="A4 size paper" >}}
 ```sh
 python create_pdf.py --paper_size a4
 ```
@@ -69,6 +71,8 @@ Get your PDF at `game/output/game.pdf`.
 
 > [!IMPORTANT]
 > When printing the PDF with duplex printing (double-sided), use **long side flip** (flip on long edge) to ensure proper front and back alignment.
+
+{{% /steps %}}
 
 ## Plugins
 
@@ -114,11 +118,33 @@ The [Star Wars Unlimited]({{% ref "../plugins/star_wars_unlimited" %}}) plugin s
 
 ## Double-Sided Cards
 
-To create double-sided cards, put front images in the `game/front/` folder and back images in the `game/double_sided/` folder. The filenames (and file extensions) must match for each pair.
+By default, all cards share the same card back, the image in `game/back/`. If you want a card with its own unique back, create a double-sided card.
+
+To create a double-sided card, put the front image in the `game/front/` folder as usual, then put the back image in the `game/double_sided/` folder. To pair a front image with its back image, the front image and the back image must have the same filename.
+
+See the example below.
+
+{{< filetree/container >}}
+  {{< filetree/folder name="game" >}}
+    {{< filetree/folder name="back" >}}
+      {{< filetree/file name="back.png" >}}
+    {{< /filetree/folder >}}
+    {{< filetree/folder name="front" >}}
+      {{< filetree/file name="dragon.png" >}}
+      {{< filetree/file name="knight.png" >}}
+      {{< filetree/file name="wizard.png" >}}
+    {{< /filetree/folder >}}
+    {{< filetree/folder name="double_sided" >}}
+      {{< filetree/file name="wizard.png" >}}
+    {{< /filetree/folder >}}
+  {{< /filetree/folder >}}
+{{< /filetree/container >}}
+
+There are three images in `game/front/`: `dragon.png`, `knight.png`, and `wizard.png`. `dragon.png` and `knight.png` get the shared card back, `game/back/back.png`. Because `game/double_sided/` also has an image named `wizard.png`, that image is printed on the back of `game/front/wizard.png`, which makes it a double-sided card.
 
 ## Corner Artifacts
 
-If your card images have rounded corners, they they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
+If your card images have rounded corners, they may be missing print bleed in the PDF. Because of the missing bleed, when the cards are cut, they may have a sliver of white on the corners.
 
 ![Extend corners](/images/extend_corners.jpg)
 
@@ -155,7 +181,7 @@ python create_pdf.py --extend_bleed_backs 2mm
 
 ## Skip Cards
 
-One solution for registration issues is to use a Post-It note to cover up cards near the registration marks.
+One solution for registration issues is to use a sticky note to cover up cards near the registration marks.
 
 However, if you would prefer to skip this manual step, you can skip the card near registration marks using the `--skip` option.
 
@@ -211,7 +237,7 @@ Options:
   --output_images                 Create images instead of a PDF.
   --card_size [standard|poker|bridge|american_mini|bridge_square|business|catan|credit|domino|domino_square|euro_business|euro_mini|euro_poker|japanese|jumbo|micro|mini|mini_american|mini_euro|photo|standard_double|tarot|70mm_square]
                                   The desired card size.  [default: standard]
-  --paper_size [letter|tabloid|a4|a3|arch_b|ansi_a|ansi_b]
+  --paper_size [letter|legal|tabloid|a4|a3|arch_b|ansi_a|ansi_b]
                                   The desired paper size.  [default: letter]
   --registration [3|4]            The desired registration pattern.  [default:
                                   3]

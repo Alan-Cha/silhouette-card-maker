@@ -5,8 +5,24 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # A dependency goes into the first group that matches it.
     groups:
+      # Widely used packages, plus ezdxf, which releases often and is only used
+      # by the DXF template tools. Patch and minor updates merge automatically
+      # once tests pass. Keep this list in sync with the allowlist in
+      # .github/workflows/dependabot-auto-merge.yml.
       pip-dependencies:
+        patterns:
+          - "click"
+          - "ezdxf"
+          - "matplotlib"
+          - "numpy"
+          - "pillow"
+          - "pydantic"
+          - "pypdfium2"
+          - "requests"
+      # Every other package. These updates wait for manual review.
+      pip-manual-review:
         patterns:
           - "*"
     open-pull-requests-limit: 10
@@ -17,7 +33,14 @@ updates:
       interval: "weekly"
       day: "monday"
     groups:
+      # GitHub-maintained actions. Patch and minor updates merge automatically.
       github-actions:
+        patterns:
+          - "actions/*"
+          - "github/*"
+          - "dependabot/*"
+      # Third-party actions. These updates wait for manual review.
+      github-actions-manual-review:
         patterns:
           - "*"
     open-pull-requests-limit: 10

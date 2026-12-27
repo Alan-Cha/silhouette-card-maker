@@ -2,28 +2,42 @@
 Tests for the MTG plugin.
 Tests deck format parsing and image fetching from Scryfall.
 """
+import base64
 import os
 import shutil
 import tempfile
+import warnings
+from typing import List
+from unittest.mock import MagicMock, patch
+from xml.etree import ElementTree as ET
+
 import pytest
 import requests
-from unittest.mock import patch, MagicMock
 
+from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
 from plugins.mtg.deck_formats import (
     DeckFormat,
+    parse_archidekt,
     parse_deck,
-    parse_simple_list,
+    parse_deckstats,
+    parse_dek,
+    parse_moxfield,
+    parse_mpcfill_xml,
     parse_mtga,
     parse_mtgo,
-    parse_archidekt,
-    parse_deckstats,
-    parse_moxfield,
     parse_scryfall_json,
+    parse_simple_list,
 )
-from plugins.mtg.common import ScryfallLanguage, to_scryfall_api_lang
-from plugins.mtg.scryfall import request_scryfall, get_handle_card, fetch_card, fetch_printings, build_image_url, fetch_image
-from typing import List
-from plugins.mtg.patterns import MOXFIELD_PATTERN, DECKSTATS_PATTERN
+from plugins.mtg.mpcfill import MPCFillFetcher, request_mpcfill, write_image
+from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
+from plugins.mtg.scryfall import (
+    build_image_url,
+    fetch_card,
+    fetch_image,
+    fetch_printings,
+    get_handle_card,
+    request_scryfall,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 
@@ -183,6 +197,58 @@ SIDEBOARD:
         assert parsed_cards[0]['quantity'] == 1
         assert parsed_cards[1]['name'] == "Witch Enchanter"
         assert parsed_cards[1]['quantity'] == 2
+
+
+class TestDekFormat:
+    """Test MTGO .dek XML format parsing."""
+
+    DEK_TEXT = """<?xml version="1.0" encoding="utf-8"?>
+<Deck xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <NetDeckID>0</NetDeckID>
+  <PreconstructedDeckID>0</PreconstructedDeckID>
+  <Cards CatID="12345" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
+  <Cards CatID="23456" Quantity="1" Sideboard="false" Name="Fire // Ice" Annotation="0" />
+  <Cards CatID="34567" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
+</Deck>"""
+
+    def test_parse_dek_includes_sideboard(self):
+        """Main deck and sideboard cards are all dispatched with name and quantity."""
+        handle_card = MagicMock()
+
+        parse_deck(self.DEK_TEXT, DeckFormat.DEK, handle_card)
+
+        assert [c.args for c in handle_card.call_args_list] == [
+            (1, "Lightning Bolt", "", "", 4),
+            (2, "Fire // Ice", "", "", 1),
+            (3, "Pyroblast", "", "", 2),
+        ]
+
+    def test_parse_dek_reports_entries_missing_name_or_quantity(self, capsys):
+        """Cards elements missing a Name or Quantity are not fetched and appear in the error summary."""
+        deck_text = (
+            '<Deck>'
+            '<Cards CatID="1" Quantity="1" Sideboard="false" />'
+            '<Cards CatID="2" Name="Mountain" />'
+            '<Cards Quantity="3" Name="Island" />'
+            '</Deck>'
+        )
+        handle_card = MagicMock()
+
+        parse_dek(deck_text, handle_card)
+
+        handle_card.assert_called_once_with(1, "Island", "", "", 3)
+        errors_line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith('Errors:'))
+        assert 'CatID="1"' in errors_line
+        assert 'Name="Mountain"' in errors_line
+
+    def test_parse_dek_malformed_xml_raises(self):
+        """Malformed XML is reported as an error instead of being swallowed."""
+        handle_card = MagicMock()
+
+        with pytest.raises(ET.ParseError):
+            parse_dek('<Deck><Cards Quantity="4" Name="Lightning Bolt"></Deck>', handle_card)
+
+        handle_card.assert_not_called()
 
 
 class TestArchidektFormat:
@@ -1364,3 +1430,282 @@ class TestUniverseBeyondFiltering:
         # Fallback: should still return printings rather than an empty list
         assert len(printings) > 0
         assert any(p['set'] == 'acr' for p in printings)
+
+
+# --- MPCFill XML ---
+
+# Minimal byte blobs whose magic numbers are enough for guess_extension() to sniff.
+PNG_BYTES = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
+JPG_BYTES = b'\xff\xd8\xff\xe0' + b'\x00' * 32
+
+
+def make_mpcfill_xml(quantity, fronts, backs=None):
+    """Build an MPCFill order from (card_id, slots, name) tuples."""
+    def cards(entries):
+        return ''.join(
+            f'<card><id>{card_id}</id><slots>{slots}</slots><name>{name}</name></card>'
+            for card_id, slots, name in entries
+        )
+
+    xml = f'<order><details><quantity>{quantity}</quantity></details>'
+    xml += f'<fronts>{cards(fronts)}</fronts>'
+    if backs is not None:
+        xml += f'<backs>{cards(backs)}</backs>'
+    return xml + '</order>'
+
+
+class TestMPCFillXmlParsing:
+    """Test slot assignment when parsing MPCFill orders."""
+
+    def test_expands_multi_slot_cards_and_uses_one_based_slots(self):
+        """A card listed for several slots yields one call per slot, numbered from 1."""
+        deck_text = make_mpcfill_xml(3, [
+            ('island_id', '0,2', 'Island [DFT].png'),
+            ('sol_ring_id', '1', 'Sol Ring.jpg'),
+        ])
+
+        parsed_slots = []
+        def collect_slot(slot, front_id, front_name, back_id, back_name):
+            parsed_slots.append((slot, front_id, front_name, back_id, back_name))
+
+        parse_mpcfill_xml(deck_text, collect_slot)
+
+        assert parsed_slots == [
+            (1, 'island_id', 'Island [DFT]', None, None),
+            (2, 'sol_ring_id', 'Sol Ring', None, None),
+            (3, 'island_id', 'Island [DFT]', None, None),
+        ]
+
+    def test_assigns_backs_to_their_slots_only(self):
+        """Only slots listed in <backs> get a back; the rest stay None."""
+        deck_text = make_mpcfill_xml(
+            2,
+            [('front_a', '0', 'Alrund.jpg'), ('front_b', '1', 'Sol Ring.jpg')],
+            backs=[('back_a', '0', 'Hakka.jpg')],
+        )
+
+        parsed_slots = []
+        def collect_slot(slot, front_id, front_name, back_id, back_name):
+            parsed_slots.append((slot, back_id, back_name))
+
+        parse_mpcfill_xml(deck_text, collect_slot)
+
+        assert parsed_slots == [(1, 'back_a', 'Hakka'), (2, None, None)]
+
+    def test_empty_backs_element_is_not_an_error(self):
+        """An empty <backs></backs> parses without relying on Element truthiness."""
+        deck_text = make_mpcfill_xml(1, [('front_a', '0', 'Sol Ring.jpg')], backs=[])
+
+        parsed_slots = []
+        with warnings.catch_warnings():
+            # Element truthiness is deprecated; this must not depend on it.
+            warnings.simplefilter('error', DeprecationWarning)
+            parse_mpcfill_xml(deck_text, lambda *args: parsed_slots.append(args))
+
+        assert len(parsed_slots) == 1
+
+    def test_missing_fronts_raises(self):
+        """An order with no <fronts> is not usable."""
+        deck_text = '<order><details><quantity>1</quantity></details></order>'
+
+        with pytest.raises(ValueError):
+            parse_mpcfill_xml(deck_text, lambda *args: None)
+
+    def test_skips_slot_with_no_front(self, capsys):
+        """A slot no front claims is warned about and skipped."""
+        deck_text = make_mpcfill_xml(2, [('front_a', '0', 'Sol Ring.jpg')])
+
+        parsed_slots = []
+        parse_mpcfill_xml(deck_text, lambda slot, *args: parsed_slots.append(slot))
+
+        assert parsed_slots == [1]
+        assert 'Slot 2 has no front image' in capsys.readouterr().out
+
+
+class TestWriteImage:
+    """Test the extension sniffing and stale-file cleanup in write_image()."""
+
+    def test_sniffs_extension_from_bytes(self, tmp_path):
+        path = write_image(str(tmp_path), '1SolRing', JPG_BYTES)
+
+        assert os.path.basename(path) == '1SolRing.jpg'
+        assert os.path.exists(path)
+
+    def test_replaces_same_stem_file_from_earlier_run(self, tmp_path):
+        """Re-fetching a card whose art changed format must not leave both files.
+
+        create_pdf.py's resolve_image_with_any_extension() fails on an ambiguous
+        stem match, so the old extension has to go.
+        """
+        write_image(str(tmp_path), '1SolRing', JPG_BYTES)
+        write_image(str(tmp_path), '1SolRing', PNG_BYTES)
+
+        assert [p.name for p in tmp_path.iterdir()] == ['1SolRing.png']
+
+    def test_leaves_other_stems_alone(self, tmp_path):
+        write_image(str(tmp_path), '1SolRing', JPG_BYTES)
+        write_image(str(tmp_path), '2SolRing', PNG_BYTES)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ['1SolRing.jpg', '2SolRing.png']
+
+
+class TestRequestMPCFill:
+    """Test how request_mpcfill decodes the Apps Script response."""
+
+    def fake_response(self, content, content_type):
+        response = MagicMock()
+        response.content = content
+        response.headers = {'content-type': content_type}
+        return response
+
+    def test_decodes_a_base64_image(self):
+        response = self.fake_response(base64.b64encode(JPG_BYTES), 'text/plain; charset=utf-8')
+
+        with patch('plugins.mtg.mpcfill.session.get', return_value=response):
+            assert request_mpcfill('card_id') == JPG_BYTES
+
+    def test_html_error_page_is_not_saved_as_an_image(self):
+        """For a bad card ID the Apps Script returns HTTP 200 with an HTML page.
+
+        A non-strict decode turned that page into bytes that were then saved as
+        a .png file and reported as a successful fetch.
+        """
+        page = b'<!DOCTYPE html><html><head><title>Error</title></head><body>Not found</body></html>'
+        response = self.fake_response(page, 'text/html; charset=utf-8')
+
+        with patch('plugins.mtg.mpcfill.session.get', return_value=response):
+            with pytest.raises(ValueError, match=r'not an image \(content type: text/html'):
+                request_mpcfill('bad_id')
+
+
+class TestMPCFillFetcher:
+    """Test that collected slots turn into the right downloads and files."""
+
+    @pytest.fixture
+    def dirs(self, tmp_path):
+        front, double_sided = tmp_path / 'front', tmp_path / 'ds'
+        for d in (front, double_sided):
+            d.mkdir()
+        return front, double_sided
+
+    def make_fetcher(self, dirs):
+        front, double_sided = dirs
+        return MPCFillFetcher(str(front), str(double_sided))
+
+    def test_downloads_each_unique_card_id_once(self, dirs):
+        """Duplicate slots of the same card must not each hit the network."""
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'island_id', 'Island [DFT]', None, None)
+        fetcher.collect_slot(2, 'island_id', 'Island [DFT]', None, None)
+        fetcher.collect_slot(3, 'sol_ring_id', 'Sol Ring', None, None)
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=PNG_BYTES) as mock_request:
+            fetcher.download()
+
+        assert sorted(c.args[0] for c in mock_request.call_args_list) == ['island_id', 'sol_ring_id']
+
+    def test_writes_one_front_file_per_slot(self, dirs):
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'island_id', 'Island [DFT]', None, None)
+        fetcher.collect_slot(2, 'island_id', 'Island [DFT]', None, None)
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=PNG_BYTES):
+            fetcher.download()
+
+        assert sorted(p.name for p in front.iterdir()) == ['1Island [DFT].png', '2Island [DFT].png']
+
+    def test_back_image_uses_front_name(self, dirs):
+        """create_pdf.py matches double-sided backs by the front's filename."""
+        front, double_sided = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'front_id', 'Alrund, God of the Cosmos', 'back_id', 'Hakka, Whispering Raven')
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=PNG_BYTES):
+            fetcher.download()
+
+        assert [p.name for p in front.iterdir()] == ['1Alrund, God of the Cosmos.png']
+        assert [p.name for p in double_sided.iterdir()] == ['1Alrund, God of the Cosmos.png']
+
+    def test_one_failed_card_does_not_abort_the_rest(self, dirs, capsys):
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'good_id', 'Sol Ring', None, None)
+        fetcher.collect_slot(2, 'bad_id', 'Mana Crypt', None, None)
+
+        def fake_request(card_id):
+            if card_id == 'bad_id':
+                raise requests.HTTPError('500 Server Error')
+            return PNG_BYTES
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=fake_request):
+            fetcher.download()
+
+        assert [p.name for p in front.iterdir()] == ['1Sol Ring.png']
+        output = capsys.readouterr().out
+        assert 'slot 2 (Mana Crypt)' in output
+        assert '500 Server Error' in output
+
+    def test_empty_response_is_reported_as_missing(self, dirs, capsys):
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'empty_id', 'Sol Ring', None, None)
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill', return_value=b''):
+            fetcher.download()
+
+        assert [p.name for p in front.iterdir()] == []
+        assert 'empty image response' in capsys.readouterr().out
+
+    def test_download_without_collected_slots_is_a_noop(self, dirs):
+        fetcher = self.make_fetcher(dirs)
+
+        with patch('plugins.mtg.mpcfill.request_mpcfill') as mock_request:
+            fetcher.download()
+
+        mock_request.assert_not_called()
+
+    def test_retries_a_transient_failure(self, dirs):
+        """The Apps Script intermittently 404s, so a later attempt should succeed."""
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'flaky_id', 'Portal to Phyrexia', None, None)
+
+        attempts = [requests.HTTPError('404 Client Error'), PNG_BYTES]
+        def fake_request(card_id):
+            result = attempts.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with patch('plugins.mtg.mpcfill.RETRY_DELAY_SECONDS', 0):
+            with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=fake_request):
+                fetcher.download()
+
+        assert [p.name for p in front.iterdir()] == ['1Portal to Phyrexia.png']
+
+    def test_retries_an_empty_response(self, dirs):
+        """An empty body is treated as a transient failure, not a real image."""
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'flaky_id', 'Sol Ring', None, None)
+
+        with patch('plugins.mtg.mpcfill.RETRY_DELAY_SECONDS', 0):
+            with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=[b'', PNG_BYTES]):
+                fetcher.download()
+
+        assert [p.name for p in front.iterdir()] == ['1Sol Ring.png']
+
+    def test_gives_up_after_max_attempts(self, dirs, capsys):
+        front, _ = dirs
+        fetcher = self.make_fetcher(dirs)
+        fetcher.collect_slot(1, 'dead_id', 'Sol Ring', None, None)
+
+        error = requests.HTTPError('404 Client Error')
+        with patch('plugins.mtg.mpcfill.RETRY_DELAY_SECONDS', 0):
+            with patch('plugins.mtg.mpcfill.request_mpcfill', side_effect=error) as mock_request:
+                fetcher.download()
+
+        assert mock_request.call_count == 3
+        assert [p.name for p in front.iterdir()] == []
+        assert '404 Client Error' in capsys.readouterr().out

@@ -1,7 +1,9 @@
 from os import path
-from requests import Response, Session
 from time import sleep
-import re
+
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 ASTRA_DECK_URL_TEMPLATE = 'https://pphqxjttokwymgemkqvh.supabase.co/rest/v1/decks?select=id,is_public,deck_cards(quantity,cards(*))&id=eq.{deck_id}'
 
@@ -37,9 +39,6 @@ def request_astra(query: str) -> Response:
 
     return r
 
-def remove_nonalphanumeric(s: str) -> str:
-    return re.sub(r'[^\w]', '', s)
-
 def fetch_card(
     index: int,
     quantity: int,
@@ -48,7 +47,7 @@ def fetch_card(
     front_img_dir: str,
 ):
     card_art = request_astra(image_url).content
-    clean_card_name = remove_nonalphanumeric(card_name)
+    clean_card_name = clean_file_name(card_name)
 
     for counter in range(quantity):
         image_path = path.join(front_img_dir, f'{str(index)}{clean_card_name}{str(counter + 1)}.png')

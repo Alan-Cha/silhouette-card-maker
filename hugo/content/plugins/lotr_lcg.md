@@ -11,11 +11,19 @@ This plugin supports the `ringsdb_url`, `ringsdb_fellowship_url`, `ringsdb_scena
 
 ## Basic Instructions
 
+{{% steps %}}
+
+### Open a terminal in the root directory
+
 Navigate to the root directory as plugins are not meant to be run in the plugin directory.
 
 If you're on macOS or Linux, open **Terminal**. If you're on Windows, open **PowerShell**.
 
+### Set up the Python environment
+
 Create and start your virtual Python environment and install Python dependencies if you have not done so already. See [here]({{% ref "../docs/create/#basic-usage" %}}) for more information.
+
+### Add the card backs
 
 **Important:** Lord of the Rings: Living Card Game uses two different card backs:
 - Player cards use the standard player card back
@@ -23,7 +31,11 @@ Create and start your virtual Python environment and install Python dependencies
 
 You must manually place the appropriate back image in `game/back` before creating your PDF. The plugin fetches only the front images.
 
+### Add your decklist
+
 Put your deck reference into a text file in `game/decklist`. In this example, the filename is `deck.txt` and the decklist format is RingsDB (`ringsdb_url`).
+
+### Run the script
 
 Run the script.
 
@@ -31,10 +43,13 @@ Run the script.
 python plugins/lotr_lcg/fetch.py game/decklist/deck.txt ringsdb_url
 ```
 
+### Create the PDF
+
 Now you can create the PDF using [`create_pdf.py`]({{% ref "../docs/create" %}}).
 
 For scenarios, double-sided quest cards are placed into `game/double_sided/` automatically.
 
+{{% /steps %}}
 
 ## CLI Options
 

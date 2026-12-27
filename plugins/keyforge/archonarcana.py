@@ -10,6 +10,8 @@ from urllib.parse import unquote
 
 from requests import Response, Session
 
+from utilities import clean_file_name
+
 session = Session()
 
 USER_AGENT = 'silhouette-card-maker/0.1'
@@ -39,9 +41,6 @@ def request_archonarcana(url: str, params: Optional[dict] = None) -> Response:
     r.raise_for_status()
 
     return r
-
-def remove_nonalphanumeric(s: str) -> str:
-    return sub(r'[^\w]', '', s)
 
 def normalize_title(title: str) -> str:
     # MediaWiki treats spaces and underscores as equivalent and is case-insensitive on the first letter.
@@ -146,7 +145,7 @@ def fetch_card(index: int, card_name: str, quantity: int, front_img_dir: str):
     title, image_url = resolve_card(card_name)
 
     card_art = request_archonarcana(image_url).content
-    clean_name = remove_nonalphanumeric(title)
+    clean_name = clean_file_name(title)
 
     for counter in range(quantity):
         image_path = path.join(front_img_dir, f'{index}{clean_name}{counter + 1}.png')

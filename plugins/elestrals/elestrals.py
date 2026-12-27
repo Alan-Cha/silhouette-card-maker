@@ -1,8 +1,11 @@
 from io import BytesIO
 from os import path
-from requests import Response, Session
 from time import sleep
+
 from PIL import Image
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 session = Session()
 
@@ -36,7 +39,7 @@ def fetch_card_art(index: int, card_name: str, image_url: str, quantity: int, fr
 
     # Save cropped image for each copy
     for counter in range(quantity):
-        image_path = path.join(front_img_dir, f"{index}{card_name}_{counter + 1}.png")
+        image_path = path.join(front_img_dir, f"{index}{clean_file_name(card_name)}_{counter + 1}.png")
         img.save(image_path, format="PNG")
 
 def get_handle_card(

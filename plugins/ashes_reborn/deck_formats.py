@@ -1,15 +1,18 @@
-from enum import Enum
 import os
-from typing import Callable
-from plugins.ashes_reborn.ashes import fetch_deck_data
+from enum import Enum
 from re import compile
+from typing import Callable
+
+from plugins.ashes_reborn.ashes import fetch_deck_data
+from utilities import read_decklist
+
 
 def parse_ashes(deck_text: str, handle_card: Callable):
     SHARE_URL_PATTERN = compile(r'https\:\/\/ashes.live\/decks\/share\/(.+)\/*')
     DECK_API_URL_TEMPLATE = 'https://api.ashes.live/v2/decks/shared/{share_id}'
 
     if os.path.isfile(deck_text):
-        deck_text = open(deck_text,"r").read()
+        deck_text = read_decklist(deck_text)
 
     error_lines = []
     index = 0
@@ -54,7 +57,7 @@ def parse_ashesdb(deck_text: str, handle_card: Callable):
     DECK_API_URL_TEMPLATE = 'https://apiasheslive.plaidhatgames.com/v2/decks/shared/{share_id}'
 
     if os.path.isfile(deck_text):
-        deck_text = open(deck_text,"r").read()
+        deck_text = read_decklist(deck_text)
 
     error_lines = []
     index = 0

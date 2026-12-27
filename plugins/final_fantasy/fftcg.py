@@ -1,6 +1,9 @@
 from os import path
-from requests import Response, Session
 from time import sleep
+
+from requests import Response, Session
+
+from utilities import clean_file_name
 
 FFTCG_CARD_API_URL = 'https://fftcg.square-enix-games.com/na/get-cards'
 
@@ -66,7 +69,7 @@ def fetch_card(
     card_art = request_fftcg(url).content
 
     for counter in range(quantity):
-        image_path = path.join(front_img_dir, f'{str(index)}{card_name}{str(counter + 1)}.png')
+        image_path = path.join(front_img_dir, f'{str(index)}{clean_file_name(card_name)}{str(counter + 1)}.png')
 
         with open(image_path, 'wb') as f:
             f.write(card_art)

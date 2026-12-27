@@ -1,8 +1,10 @@
-from enum import Enum
-from typing import Callable, Tuple
-from re import compile
 import os
+from enum import Enum
+from re import compile
+from typing import Callable, Tuple
+
 from plugins.sorcery_contested_realm.curiosa import get_curiosa_decklist
+from utilities import read_decklist
 
 card_data_tuple = Tuple[str, int, str] # Name, Quantity, Image URL
 
@@ -30,10 +32,11 @@ def parse_deck_helper(deck_text: str, handle_card: Callable, deck_splitter: Call
         print(f'Errors: {error_lines}')
 
 def parse_curiosa(deck_text: str, handle_card: Callable) -> None:
-    SHARE_URL_PATTERN = compile(r'https://curiosa\.io/decks/(\w+)')
+    # Curiosa moved to sorcerytcg.com and kept its deck IDs, so accept both URLs
+    SHARE_URL_PATTERN = compile(r'https://(?:www\.)?(?:curiosa\.io|sorcerytcg\.com)/decks/(\w+)')
 
     if os.path.isfile(deck_text):
-        deck_text = open(deck_text, "r").read()
+        deck_text = read_decklist(deck_text)
 
     for line in deck_text.strip().split('\n'):
         line = line.strip()
@@ -58,13 +61,14 @@ def parse_curiosa(deck_text: str, handle_card: Callable) -> None:
         def extract_curiosa_card_data(line) -> card_data_tuple:
             match = is_curiosa_line(line)
             if match:
-                card_name = line.get('card', {}).get('name')
+                card = line.get('card', {})
+                card_name = card.get('name')
                 quantity = line.get('quantity')
-                img_variant = line.get('variantId')
-                img_variants = line.get('card', {}).get('variants', [])
+                printing_id = line.get('printingId')
+                printings = card.get('printings', [])
                 card_image = next(
-                    (variant.get('src') for variant in img_variants if variant.get('id') == img_variant),
-                    img_variants[0].get('src') if img_variants else None
+                    (printing.get('meta', {}).get('image') for printing in printings if printing.get('id') == printing_id),
+                    printings[0].get('meta', {}).get('image') if printings else None
                 )
 
                 return (card_name, quantity, card_image)

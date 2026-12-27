@@ -1,10 +1,11 @@
 import os
 from io import BytesIO
-from re import sub
 from time import sleep
 
 import requests
 from PIL import Image
+
+from utilities import clean_file_name
 
 API_BASE = 'https://arkhamdb.com/api/public'
 IMAGE_URL_TEMPLATE = 'https://arkhamdb.com{image_path}'
@@ -28,9 +29,6 @@ def fetch_arkhamdb_deck(deck_id: str, is_decklist: bool) -> dict:
 def fetch_card_json(code: str) -> dict:
     return request_arkhamdb(f'{API_BASE}/card/{code}.json').json()
 
-def remove_nonalphanumeric(s: str) -> str:
-    return sub(r'[^\w]', '', s)
-
 def prepare_card_image(image_bytes: bytes) -> Image.Image:
     img = Image.open(BytesIO(image_bytes))
 
@@ -51,7 +49,7 @@ def fetch_card_art(
     card = fetch_card_json(code)
 
     name = card.get('name') or code
-    clean_name = remove_nonalphanumeric(name)
+    clean_name = clean_file_name(name)
 
     print(f'Index: {index}, quantity: {quantity}, code: {code}, name: {name}')
 

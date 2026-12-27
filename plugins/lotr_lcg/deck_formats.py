@@ -18,6 +18,7 @@ from plugins.lotr_lcg.ringsdb import (
     fetch_scenario_metadata,
     load_card_catalog,
 )
+from utilities import read_decklist
 
 RINGSDB_URL_PATTERN = compile(
     r"https?://(?:www\.)?ringsdb\.com/decklist/view/(\d+)(?:/[^\s]*)?\s*$",
@@ -79,8 +80,7 @@ def read_reference_lines(deck_text: str) -> list[str]:
     """Read deck_text as a file if it is one, then split it into non-blank,
     stripped reference lines (URLs or bare IDs)."""
     if os.path.isfile(deck_text):
-        with open(deck_text, "r", encoding="utf-8") as deck_file:
-            deck_text = deck_file.read()
+        deck_text = read_decklist(deck_text)
 
     return [line.strip() for line in deck_text.strip().split("\n") if line.strip()]
 

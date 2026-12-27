@@ -3,19 +3,16 @@ import io
 import json
 import os
 import re
-
 from enum import Enum
 from typing import Callable, Tuple
 from xml.etree import ElementTree as ET
-
-from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
 
 import cloudscraper
 import mtg_parser
 import requests
 
-from plugins.mtg.common import remove_nonalphanumeric
-from utilities import guess_extension
+from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
+from utilities import clean_file_name, guess_extension
 
 card_data_tuple = Tuple[str, str, int, int]
 
@@ -125,6 +122,44 @@ def parse_mtgo(deck_text, handle_card: Callable) -> None:
 
     parse_deck_helper(deck_text, is_mtgo_card_line, extract_mtgo_card_data, handle_card)
 
+# <?xml version="1.0" encoding="utf-8"?>
+# <Deck xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+#   <NetDeckID>0</NetDeckID>
+#   <PreconstructedDeckID>0</PreconstructedDeckID>
+#   <Cards CatID="12345" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
+#   <Cards CatID="67890" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
+# </Deck>
+#
+# Sideboard cards are fetched too, matching the other text formats.
+def parse_dek(deck_text, handle_card: Callable) -> None:
+    # Malformed XML raises ET.ParseError to the caller instead of silently fetching nothing.
+    root = ET.fromstring(deck_text.strip())
+
+    error_lines = []
+
+    index = 0
+    for card in root.iter('Cards'):
+        name = card.get('Name', '').strip()
+        quantity = card.get('Quantity', '').strip()
+        if not name or not quantity:
+            # A <Cards> entry without a name or quantity is corrupt, so report it with the fetch errors.
+            element = ET.tostring(card, encoding='unicode').strip()
+            print(f'Error: missing Name or Quantity: {element}')
+            error_lines.append((element, ValueError('missing Name or Quantity')))
+            continue
+
+        index += 1
+        sideboard = card.get('Sideboard', '').lower() == 'true'
+        print(f'Index: {index}, quantity: {quantity}, name: {name}' + (' (sideboard)' if sideboard else ''))
+        try:
+            handle_card(index, name, "", "", int(quantity))
+        except Exception as e:
+            print(f'Error: {e}')
+            error_lines.append((name, e))
+
+    if len(error_lines) > 0:
+        print(f'Errors: {error_lines}')
+
 # 1x Agadeem's Awakening // Agadeem, the Undercrypt (znr) 90 [Resilience,Land]
 # 1x Ancient Cornucopia (big) 16 [Maybeboard{noDeck}{noPrice},Mana Advantage]
 # 1x Arachnogenesis (cmm) 647 [Maybeboard{noDeck}{noPrice},Mass Disruption]
@@ -226,7 +261,7 @@ def parse_scryfall_json(deck_text, handle_card: Callable, front_img_dir: str = '
 
             # Scryfall JSON may already include image URIs, so we can fetch directly without an extra Scryfall API call. If not, fall back to handle_card which will query Scryfall by set/collector number or name.
             if image_uris and front_img_dir:
-                clean_name = remove_nonalphanumeric(name)
+                clean_name = clean_file_name(name)
 
                 front_url = image_uris.get("front")
                 if front_url:
@@ -251,24 +286,6 @@ def extract_card_name(raw_name: str) -> str:
     """Extract card name by stripping the file extension (e.g. 'Mountain.png' -> 'Mountain')."""
     parts = raw_name.split(".")
     return ".".join(parts[:-1]) if len(parts) > 1 else parts[0]
-
-
-def extract_mpcfill_card_ids(deck_text: str) -> set[str]:
-    """Extract all unique card IDs from MPCFill XML for prefetching."""
-    data = ET.fromstring(deck_text)
-    card_ids = set()
-
-    fronts = data.find("fronts")
-    if fronts:
-        for front in fronts.findall("card"):
-            card_ids.add(front.find("id").text)
-
-    backs = data.find("backs")
-    if backs:
-        for back in backs.findall("card"):
-            card_ids.add(back.find("id").text)
-
-    return card_ids
 
 
 def parse_mpcfill_xml(deck_text, handle_card: Callable) -> None:
@@ -302,7 +319,7 @@ def parse_mpcfill_xml(deck_text, handle_card: Callable) -> None:
             slots[slot_idx]["front_name"] = name
 
     # Assign backs to ALL their slots
-    if backs:
+    if backs is not None:
         for back in backs.findall("card"):
             card_id = back.find("id").text
             name = extract_card_name(back.find("name").text)
@@ -367,7 +384,7 @@ def parse_cubecobra_csv(deck_text, handle_card: Callable, front_img_dir: str, do
             if image_url:
                 # Fetch image directly from URL
                 print(f'Fetching image from URL: {image_url}')
-                clean_name = remove_nonalphanumeric(name)
+                clean_name = clean_file_name(name)
                 response = requests.get(image_url, headers={'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'})
                 response.raise_for_status()
                 ext = guess_extension(response.content)
@@ -457,6 +474,7 @@ class DeckFormat(str, Enum):
     ARCHIDEKT = "archidekt"
     CUBECOBRA_CSV = "cubecobra_csv"
     DECKSTATS = "deckstats"
+    DEK = "dek"
     MOXFIELD = "moxfield"
     MPCFILL_XML = "mpcfill_xml"
     MTGA = "mtga"
@@ -472,6 +490,8 @@ def parse_deck(deck_text: str, format: DeckFormat, handle_card: Callable, front_
         parse_mtga(deck_text, handle_card)
     elif format == DeckFormat.MTGO:
         parse_mtgo(deck_text, handle_card)
+    elif format == DeckFormat.DEK:
+        parse_dek(deck_text, handle_card)
     elif format == DeckFormat.ARCHIDEKT:
         parse_archidekt(deck_text, handle_card)
     elif format == DeckFormat.DECKSTATS:

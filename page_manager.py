@@ -11,7 +11,7 @@ import size_convert
 from enums import Orientation, Registration
 
 # Registration mark constraints (in mm)
-MAX_REG_LENGTH_MM = 20.0
+MAX_REG_LENGTH_MM = 20.0  # Also Silhouette Studio's maximum, see max_length_mm in generate_layout()
 MAX_REG_THICKNESS_MM = 1.0
 MAX_REG_INSET_MM = 86.36
 MIN_REG_LENGTH_MM = 5.0
@@ -427,7 +427,11 @@ def generate_layout(
         usable_h,
     )
 
-    # Maximum registration mark length that fits with a bleed safety buffer
+    # Maximum registration mark length that fits with a bleed safety buffer.
+    # This can be over MAX_REG_LENGTH_MM, and layouts.json stores it as is.
+    # create_pdf.py clamps it to MAX_REG_LENGTH_MM when drawing the marks, and
+    # Silhouette Studio caps the length in a template at the same 20mm, so the
+    # printed marks and the template still match.
     max_length_px = max(
         0,
         max(start_x - inset_px, start_y - inset_px) - card_distance_px

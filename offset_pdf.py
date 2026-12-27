@@ -1,8 +1,9 @@
 import os
+
 import click
 import pypdfium2 as pdfium
 
-from utilities import load_saved_offset, offset_images, save_offset
+from utilities import load_saved_offset, offset_images, save_offset, save_pdf
 
 output_directory = os.path.join('game', 'output')
 default_output_pdf_path = os.path.join(output_directory, 'game.pdf')
@@ -63,7 +64,7 @@ def offset_pdf(pdf_path, output_pdf_path, x_offset, y_offset, angle, save, ppi):
         if output_pdf_path is None:
             output_pdf_path = f'{pdf_path.removesuffix(".pdf")}_offset.pdf'
 
-        final_images[0].save(output_pdf_path, save_all=True, append_images=final_images[1:], resolution=ppi, speed=0, subsampling=0, quality=100)
+        save_pdf(final_images, output_pdf_path, resolution=ppi, speed=0, subsampling=0, quality=100)
         print(f'Offset PDF: {output_pdf_path}')
     except FileNotFoundError as e:
         print(f"Cannot offset nonexistent PDF: {e}")
