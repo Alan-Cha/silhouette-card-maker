@@ -1,7 +1,7 @@
 import os
 import time
 from io import BytesIO
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 import requests
@@ -36,12 +36,35 @@ def fetch_printings(prints_search_uri: str, prefer_ub: Optional[bool], name: str
         print(f'{label} printings for "{name}" are Universe Beyond. Ignoring {flag}.')
     return request_scryfall(prints_search_uri).json()['data']
 
+# Look up the printings that MTGO catalog IDs stand for, as (set code, collector number).
+# IDs that Scryfall doesn't recognize are missing from the result.
+def fetch_mtgo_printings(mtgo_ids: List[str]) -> Dict[str, Tuple[str, str]]:
+    unique_ids = [int(i) for i in dict.fromkeys(mtgo_ids) if i.isdecimal()]
+    printings = {}
+
+    # Scryfall accepts up to 75 identifiers per request
+    for start in range(0, len(unique_ids), 75):
+        identifiers = [{'mtgo_id': i} for i in unique_ids[start:start + 75]]
+        cards = request_scryfall('https://api.scryfall.com/cards/collection', json={'identifiers': identifiers}).json()['data']
+        for card in cards:
+            # MTGO gives foil copies their own ID, which Scryfall matches too
+            for key in ('mtgo_id', 'mtgo_foil_id'):
+                if card.get(key):
+                    printings[str(card[key])] = (card['set'], card['collector_number'])
+
+    return printings
+
 def request_scryfall(
     query: str,
     params: dict = None,
     retry_count: int = 0,
+    json: dict = None,
 ) -> requests.Response:
-    r = session.get(query, params=params, headers = {'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'})
+    headers = {'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'}
+    if json is None:
+        r = session.get(query, params=params, headers=headers)
+    else:
+        r = session.post(query, params=params, json=json, headers=headers)
 
     # Rate limit check - Scryfall requires 30 second wait per their documentation
     if r.status_code == 429:
@@ -50,7 +73,7 @@ def request_scryfall(
             raise requests.exceptions.HTTPError(f"Max retries (3) exceeded for Scryfall API: {query}", response=r)
         print(f"Hit Scryfall rate limit (429), waiting 30 seconds before retry {retry_count + 1}/3...")
         time.sleep(30)
-        return request_scryfall(query, params, retry_count + 1)
+        return request_scryfall(query, params, retry_count + 1, json)
 
     r.raise_for_status()
 
@@ -58,8 +81,8 @@ def request_scryfall(
     # See: https://scryfall.com/docs/api/rate-limits
     # Note: Direct image downloads from *.scryfall.io CDN have NO rate limits
 
-    if "cards/search" in query or "cards/named" in query:
-        time.sleep(0.5)   # Search/named endpoints: 2 requests/second (500ms delay)
+    if "cards/search" in query or "cards/named" in query or "cards/collection" in query:
+        time.sleep(0.5)   # Search/named/collection endpoints: 2 requests/second (500ms delay)
     elif 'api.scryfall.com' in query:
         time.sleep(0.1)  # All other API methods: 10 requests/second (100ms delay)
     # else: No rate limiting needed for direct image downloads from *.scryfall.io CDN

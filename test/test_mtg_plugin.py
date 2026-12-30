@@ -34,6 +34,7 @@ from plugins.mtg.scryfall import (
     build_image_url,
     fetch_card,
     fetch_image,
+    fetch_mtgo_printings,
     fetch_printings,
     get_handle_card,
     request_scryfall,
@@ -211,19 +212,36 @@ class TestDekFormat:
   <Cards CatID="34567" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
 </Deck>"""
 
-    def test_parse_dek_includes_sideboard(self):
-        """Main deck and sideboard cards are all dispatched with name and quantity."""
+    @patch('plugins.mtg.deck_formats.fetch_mtgo_printings')
+    def test_parse_dek_includes_sideboard(self, mock_printings):
+        """Main deck and sideboard cards are all dispatched with name, printing, and quantity."""
+        mock_printings.return_value = {'12345': ('clu', '141'), '23456': ('dmr', '215'), '34567': ('ice', '213')}
         handle_card = MagicMock()
 
         parse_deck(self.DEK_TEXT, DeckFormat.DEK, handle_card)
 
+        mock_printings.assert_called_once_with(['12345', '23456', '34567'])
         assert [c.args for c in handle_card.call_args_list] == [
-            (1, "Lightning Bolt", "", "", 4),
-            (2, "Fire // Ice", "", "", 1),
-            (3, "Pyroblast", "", "", 2),
+            (1, "Lightning Bolt", "clu", "141", 4),
+            (2, "Fire // Ice", "dmr", "215", 1),
+            (3, "Pyroblast", "ice", "213", 2),
         ]
 
-    def test_parse_dek_reports_entries_missing_name_or_quantity(self, capsys):
+    @patch('plugins.mtg.deck_formats.fetch_mtgo_printings')
+    def test_parse_dek_reports_unknown_catid(self, mock_printings, capsys):
+        """A card whose CatID Scryfall doesn't know is fetched by name, and the user is told."""
+        mock_printings.return_value = {'12345': ('clu', '141'), '34567': ('ice', '213')}
+        handle_card = MagicMock()
+
+        parse_deck(self.DEK_TEXT, DeckFormat.DEK, handle_card)
+
+        assert handle_card.call_args_list[1].args == (2, "Fire // Ice", "", "", 1)
+        warning = next(line for line in capsys.readouterr().out.splitlines() if line.startswith('Warning:'))
+        assert 'Fire // Ice (CatID 23456)' in warning
+        assert 'Lightning Bolt' not in warning
+
+    @patch('plugins.mtg.deck_formats.fetch_mtgo_printings', return_value={})
+    def test_parse_dek_reports_entries_missing_name_or_quantity(self, mock_printings, capsys):
         """Cards elements missing a Name or Quantity are not fetched and appear in the error summary."""
         deck_text = (
             '<Deck>'
@@ -514,6 +532,42 @@ def make_404():
     err.response = MagicMock()
     err.response.status_code = 404
     return err
+
+class TestFetchMtgoPrintings:
+    """Unit tests for looking up MTGO catalog IDs."""
+
+    @patch('plugins.mtg.scryfall.request_scryfall')
+    def test_maps_regular_and_foil_ids(self, mock_request):
+        """Both the regular and the foil ID of a card lead to its printing, and unknown IDs are left out."""
+        mock_request.return_value.json.return_value = {
+            'not_found': [{'mtgo_id': 107952}],
+            'data': [
+                {'mtgo_id': 107951, 'set': 'dmr', 'collector_number': '215'},
+                {'mtgo_id': 12345, 'mtgo_foil_id': 12346, 'set': 'usg', 'collector_number': '306'},
+            ],
+        }
+
+        printings = fetch_mtgo_printings(['107951', '107952', '12346'])
+
+        assert printings['107951'] == ('dmr', '215')
+        assert printings['12346'] == ('usg', '306')
+        assert '107952' not in printings
+
+    @patch('plugins.mtg.scryfall.request_scryfall')
+    def test_batches_unique_numeric_ids(self, mock_request):
+        """IDs are sent once each, 75 per request, and values that are not numbers are not sent."""
+        mock_request.return_value.json.return_value = {'data': []}
+
+        fetch_mtgo_printings([str(i) for i in range(1, 81)] + ['1', '', 'abc'])
+
+        batches = [c.kwargs['json']['identifiers'] for c in mock_request.call_args_list]
+        assert [len(batch) for batch in batches] == [75, 5]
+        assert batches[1][-1] == {'mtgo_id': 80}
+
+    @patch('plugins.mtg.scryfall.request_scryfall')
+    def test_no_ids_makes_no_request(self, mock_request):
+        assert fetch_mtgo_printings(['', 'abc']) == {}
+        mock_request.assert_not_called()
 
 class TestFetchPrintingsUB:
     """Unit tests for Universe Beyond filtering in fetch_printings."""

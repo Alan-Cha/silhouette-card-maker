@@ -12,6 +12,7 @@ import mtg_parser
 import requests
 
 from plugins.mtg.patterns import DECKSTATS_PATTERN, MOXFIELD_PATTERN
+from plugins.mtg.scryfall import fetch_mtgo_printings
 from utilities import clean_file_name, guess_extension
 
 card_data_tuple = Tuple[str, str, int, int]
@@ -126,16 +127,20 @@ def parse_mtgo(deck_text, handle_card: Callable) -> None:
 # <Deck xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 #   <NetDeckID>0</NetDeckID>
 #   <PreconstructedDeckID>0</PreconstructedDeckID>
-#   <Cards CatID="12345" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
-#   <Cards CatID="67890" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
+#   <Cards CatID="32859" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
+#   <Cards CatID="60943" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
 # </Deck>
 #
+# CatID is MTGO's ID for one printing. Cards whose CatID Scryfall doesn't know are fetched by name.
 # Sideboard cards are fetched too, matching the other text formats.
 def parse_dek(deck_text, handle_card: Callable) -> None:
     # Malformed XML raises ET.ParseError to the caller instead of silently fetching nothing.
     root = ET.fromstring(deck_text.strip())
 
+    printings = fetch_mtgo_printings([card.get('CatID', '').strip() for card in root.iter('Cards')])
+
     error_lines = []
+    unknown_printings = []
 
     index = 0
     for card in root.iter('Cards'):
@@ -149,13 +154,25 @@ def parse_dek(deck_text, handle_card: Callable) -> None:
             continue
 
         index += 1
+        cat_id = card.get('CatID', '').strip()
+        set_code, collector_number = printings.get(cat_id, ("", ""))
+        if not set_code:
+            unknown_printings.append(f'{name} (CatID {cat_id or "missing"})')
+
+        parts = [f'Index: {index}', f'quantity: {quantity}']
+        if set_code: parts.append(f'set code: {set_code}')
+        if collector_number: parts.append(f'collector number: {collector_number}')
+        parts.append(f'name: {name}')
         sideboard = card.get('Sideboard', '').lower() == 'true'
-        print(f'Index: {index}, quantity: {quantity}, name: {name}' + (' (sideboard)' if sideboard else ''))
+        print(', '.join(parts) + (' (sideboard)' if sideboard else ''))
         try:
-            handle_card(index, name, "", "", int(quantity))
+            handle_card(index, name, set_code, collector_number, int(quantity))
         except Exception as e:
             print(f'Error: {e}')
             error_lines.append((name, e))
+
+    if len(unknown_printings) > 0:
+        print(f'Warning: Scryfall does not recognize the exact printing of these cards, so they were fetched by name: {", ".join(unknown_printings)}')
 
     if len(error_lines) > 0:
         print(f'Errors: {error_lines}')
