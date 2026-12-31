@@ -10,5 +10,5 @@ pillow==13.0.0
 pyautogui==0.9.54
 pydantic==2.14.4
 pywinauto==0.6.9
-pypdfium2==5.15.2
+pypdfium2==5.16.0
 requests==2.34.2
