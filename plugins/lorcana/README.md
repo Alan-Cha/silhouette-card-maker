@@ -28,9 +28,34 @@ Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy)
 Usage: fetch.py [OPTIONS] DECK_PATH {dreamborn}
 
 Options:
-  --source [dreamborn|lorcast]  Source of the card images (default: "lorcast")
-  --lang [en|fr|de|it|es|ja]    Language code for card images (default: "en")
-  --help                        Show this message and exit.
+  --source [lorcast|dreamborn]    The desired image source.  [default:
+                                  lorcast]
+  --prefer_lang [en|fr|de|it|ja|zh]
+                                  Preferred language for card images. Use
+                                  multiple times for a priority list. Falls
+                                  back to English if none are available.
+                                  Requires --source dreamborn.
+  --help                          Show this message and exit.
+```
+
+### Examples
+
+Fetch card images from Dreamborn instead of Lorcast.
+
+```sh
+python plugins/lorcana/fetch.py game/decklist/deck.txt dreamborn --source dreamborn
+```
+
+Fetch French card images where available, falling back to English otherwise. Only Dreamborn has card images in languages other than English.
+
+```sh
+python plugins/lorcana/fetch.py game/decklist/deck.txt dreamborn --source dreamborn --prefer_lang fr
+```
+
+Try Italian first, then French, then English.
+
+```sh
+python plugins/lorcana/fetch.py game/decklist/deck.txt dreamborn --source dreamborn --prefer_lang it --prefer_lang fr
 ```
 
 ## Formats
@@ -95,4 +120,4 @@ Some cards have more than one distinct promo printing (e.g. [Mickey Mouse - True
 + 1 Mickey Mouse - True Friend *P2-15*
 ```
 
-You can find a card's set code and collector number on its [Lorcast](https://lorcast.com) or [Dreamborn](https://dreamborn.ink) page (e.g. `#15/P2` means collector number `15` in set `P2`).
+You can find a card's set code and collector number on its [Lorcast](https://lorcast.com) or [Dreamborn](https://dreamborn.ink) page (e.g. `#15/P2` means collector number `15` in set `P2`). Look up the code on the site you fetch from, because the sites sometimes give promos different set codes (e.g. Lorcast's `cp` promos are `C1` on Dreamborn).

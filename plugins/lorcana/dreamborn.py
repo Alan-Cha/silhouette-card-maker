@@ -1,264 +1,162 @@
-import logging
 import os
 import re
-import requests
 import time
 from io import BytesIO
-from typing import Optional
+from typing import List, Optional, Tuple
 
+import requests
 from PIL import Image
 
-from plugins.lorcana.common import remove_nonalphanumeric
-from plugins.lorcana.deck_formats import CardVariant
-from utilities import guess_extension
+from plugins.lorcana.common import DreambornLanguage
+from utilities import clean_file_name, guess_extension
 
-logger = logging.getLogger(__name__)
-
-# API Constants
-DREAMBORN_API_URL = "https://dreamborn.ink/api/v2/cards"
-DREAMBORN_CDN_URL = "https://cdn.dreamborn.ink/images/{lang}/cards/{card_id}"
+DREAMBORN_CARDS_URL = 'https://dreamborn.ink/api/v2/cards'
+DREAMBORN_IMAGE_URL_TEMPLATE = 'https://cdn.dreamborn.ink/images/{lang}/cards/{card_id}'
 
 # Request timeout in seconds
 REQUEST_TIMEOUT = 30
 
 # Rate limiting sleep in seconds
+# Dreamborn does not publish a rate limit, so sleep for 75 ms, the same as for Lorcast
 RATE_LIMIT_SLEEP = 0.075
-
-# Card name separators
-NAME_SEPARATORS = [",", "-", ":"]
 
 session = requests.Session()
 
-
-def request_dreamborn(query: str) -> requests.Response:
-    """Make a request to Dreamborn API with rate limiting and timeout."""
-    r = session.get(
-        query,
-        headers={"user-agent": "silhouette-card-maker/0.1", "accept": "*/*"},
-        timeout=REQUEST_TIMEOUT,
-    )
+def request_dreamborn(
+    url: str,
+    params: Optional[dict] = None,
+) -> requests.Response:
+    r = session.get(url, params = params, headers = {'user-agent': 'silhouette-card-maker/0.1', 'accept': '*/*'}, timeout = REQUEST_TIMEOUT)
 
     # Check for 2XX response code
     r.raise_for_status()
 
-    # Rate limiting
     time.sleep(RATE_LIMIT_SLEEP)
 
     return r
 
+def split_name_and_title(name: str) -> List[Tuple[str, str]]:
+    # Dreamborn searches by a card's name and title separately, but decklists
+    # join them with " - " or ", " (e.g. "Diablo - Obedient Raven" or
+    # "Elsa, Spirit of Winter"). No card name or title contains " - ", so it
+    # always marks the split. Some names contain ", " (e.g. "Fix-It Felix, Jr."
+    # or "Besties, Assemble!"), so return every way to split on it, including
+    # not splitting at all.
+    if ' - ' in name:
+        card_name, title = name.split(' - ', 1)
+        return [(card_name, title)]
 
-def format_dreamborn_name(name: str) -> str:
-    """Extract the card name (part before separator) and clean it.
+    parts = name.split(', ')
+    splits = [(', '.join(parts[:i]), ', '.join(parts[i:])) for i in range(1, len(parts))]
+    return splits + [(name, '')]
 
-    Handles multiple separator formats: comma, hyphen, colon.
+def search_printings(name: str) -> List[dict]:
+    matches = []
+    for card_name, title in split_name_and_title(name):
+        # Dreamborn ignores case, spaces, and punctuation when it matches names
+        params = {'name': card_name}
+        if title:
+            params['title'] = title
 
-    Examples:
-        "Elsa, Spirit of Winter" -> "Elsa"
-        "Simba - King of the Pride Lands" -> "Simba"
-        "Mickey Mouse: True Friend" -> "MickeyMouse"
-        "Mulan" -> "Mulan"
-    """
-    for separator in NAME_SEPARATORS:
-        if separator in name:
-            parts = name.split(separator, 1)
-            return remove_nonalphanumeric(parts[0].strip())
-    return remove_nonalphanumeric(name.strip())
+        printings = request_dreamborn(DREAMBORN_CARDS_URL, params).json()
+        if printings:
+            matches.append(printings)
 
+    if not matches:
+        raise ValueError(f'No card named "{name}" found on Dreamborn')
 
-def format_dreamborn_title(name: str) -> str:
-    """Extract the card title (part after separator) and clean it.
+    if len(matches) > 1:
+        raise ValueError(f'"{name}" matches more than one card on Dreamborn. Use " - " between the card name and title.')
 
-    Handles multiple separator formats: comma, hyphen, colon.
+    return matches[0]
 
-    Examples:
-        "Elsa, Spirit of Winter" -> "SpiritofWinter"
-        "Simba - King of the Pride Lands" -> "KingofthePrideLands"
-        "Mickey Mouse: True Friend" -> "TrueFriend"
-        "Mulan" -> ""
-    """
-    for separator in NAME_SEPARATORS:
-        if separator in name:
-            parts = name.split(separator, 1)
-            return remove_nonalphanumeric(parts[1].strip())
-    return ""
+def is_printing_in_set(printing: dict, set_code: str, collector_number: Optional[str]) -> bool:
+    # Dreamborn numbers a promo printing with its promo set (e.g. "15/P2") and
+    # a normal printing with its collector number only (e.g. "207"), under a
+    # zero-padded set ID (e.g. "001").
+    number = printing['number']
+    if set_code.isdigit():
+        if '/' in number or printing['setId'] != f'{int(set_code):03d}':
+            return False
+        printing_number = number
+    else:
+        printing_number, _, printing_set_code = number.partition('/')
+        if printing_set_code.upper() != set_code.upper():
+            return False
 
+    return collector_number is None or printing_number.lstrip('0') == collector_number.lstrip('0')
+
+def select_printing(name: str, variant: Optional[str], printings: List[dict]) -> dict:
+    if variant is None:
+        return printings[0]
+
+    if variant.startswith('set:'):
+        # A specific print marker (e.g. "set:P2 cn:15") built by deck_formats.py
+        set_code, collector_number = re.fullmatch(r'set:(\w+)(?: cn:(\d+))?', variant).groups()
+        matches = [p for p in printings if is_printing_in_set(p, set_code, collector_number)]
+    else:
+        matches = [p for p in printings if p['rarity'] == variant]
+
+    if not matches:
+        raise ValueError(f'No printing of "{name}" matches "{variant}" on Dreamborn')
+
+    return matches[0]
+
+def fetch_image(card_id: str, card_language: str, prefer_langs: List[DreambornLanguage]) -> bytes:
+    langs_to_try = list(dict.fromkeys([*prefer_langs, DreambornLanguage.ENGLISH]))
+
+    for i, lang in enumerate(langs_to_try):
+        try:
+            card_art = request_dreamborn(DREAMBORN_IMAGE_URL_TEMPLATE.format(lang = lang.value, card_id = card_id)).content
+        except requests.exceptions.HTTPError as e:
+            if e.response is None or e.response.status_code != 404:
+                raise
+            if i < len(langs_to_try) - 1:
+                print(f'Language "{lang.value}" not available for Dreamborn card {card_id}, falling back to "{langs_to_try[i + 1].value}".')
+            continue
+
+        # Check that the response is an image now, so a bad response fails here
+        # instead of when the PDF is made
+        Image.open(BytesIO(card_art)).load()
+        return card_art
+
+    tried = ', '.join(f'"{lang.value}"' for lang in langs_to_try)
+    raise ValueError(f'Dreamborn card {card_id} has no image in {tried}. Its language on Dreamborn is "{card_language}".')
 
 def fetch_card(
     index: int,
     quantity: int,
     name: str,
     variant: Optional[str],
+    prefer_langs: List[DreambornLanguage],
     front_img_dir: str,
-    lang: str = "en",
-) -> None:
-    """Fetch card image from Dreamborn API and save to front_img_dir.
+):
+    # Remove the characters that file names cannot contain
+    clean_card_name = clean_file_name(name)
 
-    Args:
-        index: Card index in the deck
-        quantity: Number of copies to fetch
-        name: Card name (may include title after comma)
-        variant: Card variant/rarious (e.g., "Enchanted", "Common")
-        front_img_dir: Directory to save card images
-        lang: Language code for card images (default: "en")
+    printing = select_printing(name, variant, search_printings(name))
+    card_art = fetch_image(printing['id'], printing['language'], prefer_langs)
 
-    Raises:
-        ValueError: If no card is found or API response is invalid
-        requests.HTTPError: If API request fails
-    """
-    # Filter out symbols from card names
-    clean_name = format_dreamborn_name(name)
-    clean_title = format_dreamborn_title(name)
-
-    # Build query URL
-    card_info_query = f"{DREAMBORN_API_URL}?name={clean_name}&title={clean_title}"
-
-    # Query for card info
-    response = request_dreamborn(card_info_query)
-    data = response.json()
-
-    # Validate API response format
-    if not isinstance(data, (list, dict)):
-        raise ValueError(f"Unexpected API response format: {type(data)}")
-
-    # Extract results list
-    results = data if isinstance(data, list) else data.get("results", [])
-
-    # Validate we got results
-    if not results:
-        raise ValueError(
-            f'No cards found for query: name="{clean_name}", title="{clean_title}"'
-        )
-
-    # If variant is specified, try to find a matching card
-    if variant and results:
-        variant_lower = variant.lower()
-        exact_match = None
-        set_fallback = None
-
-        for card in results:
-            card_number = card.get("number", "").upper()
-            card_rarity = card.get("rarity", "").lower()
-            card_id = card.get("id", "")
-
-            # Check for rarity variants (Enchanted, Epic, Iconic, Promo)
-            if variant_lower in CardVariant:
-                if card_rarity == variant_lower:
-                    exact_match = card
-                    break
-            # Check for print variants (set:P1, set:P2 cn:15)
-            elif variant_lower.startswith("set:"):
-                # Parse set code and collector number
-                match = re.match(r"set:([A-Za-z0-9]+)(?:\s+cn:(\d+))?", variant_lower)
-                if match:
-                    set_code = match.group(1).upper()
-                    collector_number = match.group(2)
-
-                    if collector_number:
-                        # Exact match: look for "25/P1" or "025/P1" in number
-                        expected_exact = f"{int(collector_number)}/{set_code}"
-                        expected_padded = f"{int(collector_number):03d}/{set_code}"
-                        if (
-                            expected_exact in card_number
-                            or expected_padded in card_number
-                        ):
-                            if exact_match is None:
-                                exact_match = card
-                    else:
-                        # Fallback: any card with /P1 in number
-                        if f"/{set_code}" in card_number:
-                            if set_fallback is None:
-                                set_fallback = card
-            # Default: try to match by rarity
-            else:
-                if card_rarity == variant_lower:
-                    exact_match = card
-                    break
-
-        # Use exact match first, then fallback to same set, then first result
-        card_json = exact_match or set_fallback or results[0]
-
-        logger.debug(
-            f'Using {"exact match" if exact_match else "fallback" if set_fallback else "first"} card '
-            f'for variant "{variant}"'
-        )
-    else:
-        card_json = results[0]
-
-    if card_json is None:
-        raise ValueError(
-            f'No matching card found for name="{clean_name}", '
-            f'title="{clean_title}", variant="{variant}"'
-        )
-
-    card_id = card_json.get("id")
-    if not card_id:
-        raise ValueError(f'Card found but missing "id" field: {card_json}')
-
-    # Fetch card image with fallback to English if requested language not available
-    image_url = DREAMBORN_CDN_URL.format(lang=lang, card_id=card_id)
-    logger.debug(f"Fetching card image from: {image_url}")
-
-    # Download and validate the response decodes as an image now, so a
-    # corrupt or non-image response raises here, not later at render time.
-    def download_card_image(url: str) -> bytes:
-        content = request_dreamborn(url).content
-        Image.open(BytesIO(content)).load()
-        return content
-
-    try:
-        card_art = download_card_image(image_url)
-    except requests.HTTPError as e:
-        if e.response.status_code == 404 and lang != "en":
-            card_lang = card_json.get("language", "en")
-            logger.warning(
-                f"↳ Card image not found for lang='{lang}', "
-                f"falling back to lang='{card_lang}'"
-            )
-            fallback_url = DREAMBORN_CDN_URL.format(lang=card_lang, card_id=card_id)
-            logger.debug(f"Fetching fallback card image from: {fallback_url}")
-            card_art = download_card_image(fallback_url)
-        else:
-            raise
-
-    # Save the raw bytes to keep the original file format
+    # Save the image as is, in the format that Dreamborn sends (WebP)
     extension = guess_extension(card_art)
     for counter in range(quantity):
-        image_path = os.path.join(
-            front_img_dir,
-            f"{index}{clean_name}{clean_title}{counter + 1}{extension}",
-        )
-        with open(image_path, "wb") as f:
-            f.write(card_art)
-        logger.debug(f"Saved card image to: {image_path}")
+        image_path = os.path.join(front_img_dir, f'{str(index)}{clean_card_name}{str(counter + 1)}{extension}')
 
+        with open(image_path, 'wb') as f:
+            f.write(card_art)
 
 def get_handle_card(
+    prefer_langs: List[DreambornLanguage],
     front_img_dir: str,
-    lang: str = "en",
 ):
-    """Create a configured fetch_card function for the given directory and language.
-
-    Args:
-        front_img_dir: Directory to save card images
-        lang: Language code for card images (default: "en")
-
-    Returns:
-        A configured fetch_card function
-    """
-
-    def configured_fetch_card(
-        index: int,
-        name: str,
-        variant: Optional[str],
-        quantity: int = 1,
-    ):
+    def configured_fetch_card(index: int, name: str, variant: Optional[str], quantity: int = 1):
         fetch_card(
             index,
             quantity,
             name,
             variant,
+            prefer_langs,
             front_img_dir,
-            lang,
         )
 
     return configured_fetch_card

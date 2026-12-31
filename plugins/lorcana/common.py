@@ -1,20 +1,17 @@
-import re
 from enum import Enum
 
 
-def remove_nonalphanumeric(s: str) -> str:
-    return re.sub(r"[^\w]", "", s)
+class ImageServer(str, Enum):
+    LORCAST = 'lorcast'
+    DREAMBORN = 'dreamborn'
 
-
-class Source(Enum):
-    DREAMBORN = "dreamborn"
-    LORCAST = "lorcast"
-
-
-class DreambornLanguage(Enum):
-    ENGLISH = "en"
-    FRENCH = "fr"
-    DEUTSCHE = "de"
-    ITALIAN = "it"
-    SPANISH = "es"
-    JAPANESE = "ja"
+# The languages that Dreamborn has card images for. Not every card has an
+# image in every language (e.g. Italian starts at set 3, and Japanese and
+# Chinese only cover the first few sets).
+class DreambornLanguage(str, Enum):
+    ENGLISH  = 'en'
+    FRENCH   = 'fr'
+    GERMAN   = 'de'
+    ITALIAN  = 'it'
+    JAPANESE = 'ja'
+    CHINESE  = 'zh'
