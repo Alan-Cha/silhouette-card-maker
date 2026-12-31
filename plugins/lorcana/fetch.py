@@ -24,7 +24,7 @@ front_directory = os.path.join(REPO_ROOT, "game", "front")
 @click.option(
     "--source",
     type=click.Choice([t.value for t in Source], case_sensitive=False),
-    help='Source of the deck list (default: "dreamborn" if --lang is specified, otherwise "lorcast")',
+    help='Source of the card images (default: "lorcast")',
 )
 @click.option(
     "--lang",
@@ -45,7 +45,7 @@ def cli(
 
     deck_text = read_decklist(deck_path)
 
-    if source == Source.DREAMBORN.value or lang is not None:
+    if source == Source.DREAMBORN.value:
         get_handle_card = dreamborn_get_handle_card(front_directory, lang)
     else:
         get_handle_card = lorcast_get_handle_card(front_directory)

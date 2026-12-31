@@ -28,8 +28,7 @@ Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy)
 Usage: fetch.py [OPTIONS] DECK_PATH {dreamborn}
 
 Options:
-  --source [dreamborn|lorcast]  Source of the deck list (default: "dreamborn"
-                                if --lang is specified, otherwise "lorcast")
+  --source [dreamborn|lorcast]  Source of the card images (default: "lorcast")
   --lang [en|fr|de|it|es|ja]    Language code for card images (default: "en")
   --help                        Show this message and exit.
 ```
