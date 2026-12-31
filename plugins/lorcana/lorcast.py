@@ -8,8 +8,7 @@ from typing import Optional
 import requests
 from PIL import Image
 
-from plugins.lorcana.common import remove_nonalphanumeric
-from utilities import guess_extension
+from utilities import clean_file_name, guess_extension
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ RATE_LIMIT_SLEEP = 0.075
 session = requests.Session()
 
 # Cache for the promo set codes, since sets rarely change within a single run
-_promo_set_codes_cache: Optional[list] = None
+promo_set_codes_cache: Optional[list] = None
 
 
 def request_lorcast(query: str) -> requests.Response:
@@ -58,16 +57,16 @@ def get_promo_set_codes() -> list:
 
     The result is cached since sets rarely change within a single run.
     """
-    global _promo_set_codes_cache
+    global promo_set_codes_cache
 
-    if _promo_set_codes_cache is None:
+    if promo_set_codes_cache is None:
         sets_json = request_lorcast(LORCAST_SETS_URL).json()["results"]
         # Normal (non-promo) sets are expected to have a purely numerical set code.
-        _promo_set_codes_cache = [
+        promo_set_codes_cache = [
             s["code"] for s in sets_json if not s["code"].isdigit()
         ]
 
-    return _promo_set_codes_cache
+    return promo_set_codes_cache
 
 
 def format_lorcast_query(name: str, variant: Optional[str]) -> str:
@@ -122,8 +121,8 @@ def fetch_card(
         ValueError: If no card is found or the API response is invalid
         requests.HTTPError: If an API request fails
     """
-    # Filter out symbols from card names
-    clean_card_name = remove_nonalphanumeric(name)
+    # Remove the characters that file names cannot contain
+    clean_card_name = clean_file_name(name)
 
     # Build query URL
     card_query = format_lorcast_query(name, variant)
