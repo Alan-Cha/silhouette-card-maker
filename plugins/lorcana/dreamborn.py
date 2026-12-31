@@ -8,7 +8,8 @@ from typing import Optional
 
 from PIL import Image
 
-from plugins.lorcana.common import CardVariant, remove_nonalphanumeric
+from plugins.lorcana.common import remove_nonalphanumeric
+from plugins.lorcana.deck_formats import CardVariant
 from utilities import guess_extension
 
 logger = logging.getLogger(__name__)
