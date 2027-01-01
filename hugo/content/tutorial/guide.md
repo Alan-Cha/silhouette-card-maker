@@ -257,10 +257,10 @@ The cutting template you should use depends on the paper and card sizes you used
 
 ![Cutting template](/images/cutting_template_standard.png)
 
-Ensure that your machine is selected.
+Ensure that your machine is selected. For step-by-step instructions, see [Change Machine]({{% ref "../miscellaneous/machine.md" %}}).
 
 > [!TIP]
-> If you have a **Cameo 5 Alpha**, select **Cameo 5** instead.
+> If you have a **Cameo 5 Alpha**, select **Cameo 5** instead. See [Registration marks]({{% ref "../miscellaneous/machine.md#registration-marks" %}}).
 >
 > The Cameo 5 Alpha uses the new 4 corner registration marks. If you followed the tutorial, you generated a PDF with the old 3 corner registration marks. The Cameo 5 Alpha can still use the old registration marks by changing the machine to Cameo 5.
 >

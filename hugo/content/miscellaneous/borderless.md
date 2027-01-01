@@ -1,6 +1,6 @@
 ---
 title: 'Borderless Templates'
-weight: 1
+weight: 2
 ---
 
 Borderless templates artificially increase the maximum cutting area and maximum number of cards per sheet.
