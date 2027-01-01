@@ -993,6 +993,42 @@ def add_front_back_pages(front_page: Image.Image, back_page: Image.Image, pages:
     if not only_fronts:
         pages.append(back_page)
 
+def draw_scale_lines(pages: List[Image.Image], ppi: int, inset: int, margins: tuple[int, int], only_fronts: bool):
+    """Put the print scale in the wider clear margin, away from the sheet label."""
+    padding = size_convert.size_to_pixel('1.5mm', ppi)
+    thickness = max(1, size_convert.size_to_pixel('0.25mm', ppi))
+    height = 2 * padding + thickness
+    available = max(margins)
+    offset = max(inset - height // 2, (available - height) // 2)
+    if not padding or offset + height >= available:
+        return
+
+    cm = size_convert.size_to_pixel('10mm', ppi)
+    label_width = size_convert.size_to_pixel('8mm', ppi)
+    gap = size_convert.size_to_pixel('5mm', ppi)
+    strip = Image.new('RGB', (2 * label_width + ppi + gap + cm, height), 'white')
+    draw = ImageDraw.Draw(strip)
+    font = ImageFont.truetype(os.path.join(asset_directory, 'arial.ttf'), height)
+    x = 0
+    for label, length in [('1 in', ppi), ('1 cm', cm)]:
+        draw.text((x, height // 2), label, fill='black', anchor='lm', font=font)
+        x += label_width
+        draw.rectangle((x, padding, x + length - 1, padding + thickness - 1), fill='black')
+        x += length + gap
+
+    vertical = margins[0] > margins[1]
+    front = strip.rotate(90, expand=True) if vertical else strip
+    back = strip.rotate(-90, expand=True) if vertical else strip
+    x = offset if vertical else (pages[0].width - front.width) // 2
+    y = (pages[0].height - front.height) // 2 if vertical else offset
+    for index, page in enumerate(pages):
+        if not only_fronts and index % 2:
+            # The back is flipped over the long edge after printing.
+            page.paste(back, (x, page.height - y - back.height))
+        else:
+            page.paste(front, (x, y))
+
+
 def check_paths_subset(subset: set[str], mainset: set[str]) -> set[str]:
     """Return the items in `subset` whose basenames do NOT appear in `mainset`,
     ignoring extensions."""
@@ -1535,6 +1571,15 @@ def generate_pdf(
             )
             return
 
+        resolution = math.floor(300 * ppi_ratio)
+        if not output_images:
+            extra_bleed = extend_bleed_px if only_fronts else max(extend_bleed_px, extend_bleed_backs_px)
+            left = math.floor((x_pos[0] - max_print_bleed[0] - extra_bleed) * ppi_ratio)
+            top = math.floor((y_pos[0] - max_print_bleed[1] - extra_bleed) * ppi_ratio)
+            if orientation == Orientation.PORTRAIT:
+                left, top = top, left
+            draw_scale_lines(pages, resolution, label_margin_px, (left, top), only_fronts)
+
         # Load saved offset if available
         if load_offset:
             saved_offset = load_saved_offset()
@@ -1548,12 +1593,12 @@ def generate_pdf(
         # Save the pages array as a PDF
         if output_images:
             for index, page in enumerate(pages):
-                page.save(os.path.join(output_path, f'page{index + 1}.png'), resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
+                page.save(os.path.join(output_path, f'page{index + 1}.png'), resolution=resolution, speed=0, subsampling=0, quality=quality)
 
             print(f'Generated images: {output_path}')
 
         else:
-            save_pdf(pages, output_path, resolution=math.floor(300 * ppi_ratio), speed=0, subsampling=0, quality=quality)
+            save_pdf(pages, output_path, resolution=resolution, speed=0, subsampling=0, quality=quality)
             print(f'Generated PDF: {output_path}')
 
 

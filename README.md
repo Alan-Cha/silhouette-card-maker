@@ -202,6 +202,8 @@ python create_pdf.py --paper_size a4
 
 Get your PDF at `game/output/game.pdf`.
 
+Print at actual size. Measure the 1 inch and 1 cm lines in the margin to check the print scale. On a double-sided sheet, hold the paper up to the light to check that the lines match on both sides. Extra bleed can leave too little space for the lines.
+
 **Note:** When printing the PDF with duplex printing (double-sided), use **long side flip** (flip on long edge) to ensure proper front and back alignment.
 
 ### Double-Sided Cards
