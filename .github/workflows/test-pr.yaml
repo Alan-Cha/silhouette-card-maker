@@ -34,7 +34,7 @@ jobs:
           pip install pytest
 
       - name: Run core tests
-        run: pytest -v -m "not integration and not slow" test/test_utilities.py test/test_create_pdf.py
+        run: pytest -v -m "not integration and not slow" test/test_utilities.py test/test_create_pdf.py test/test_plugin_structure.py
 
   detect-plugin-changes:
     runs-on: ubuntu-latest
@@ -64,15 +64,25 @@ jobs:
           TEST_FILES=()
 
           while IFS= read -r file; do
+            test_file=""
             if [[ "$file" == plugins/* ]]; then
               plugin=$(echo "$file" | cut -d/ -f2)
               test_file="test/test_${plugin}_plugin.py"
-              if [[ -f "$test_file" && -z "${SEEN[$test_file]}" ]]; then
-                TEST_FILES+=("$test_file")
-                SEEN["$test_file"]=1
-              fi
+            elif [[ "$file" == test/test_*_plugin.py ]]; then
+              test_file="$file"
+            fi
+
+            if [[ -n "$test_file" && -f "$test_file" && -z "${SEEN[$test_file]}" ]]; then
+              TEST_FILES+=("$test_file")
+              SEEN["$test_file"]=1
             fi
           done <<< "$CHANGED"
+
+          # A new or changed plugin also needs the fetch smoke test, which
+          # checks that every plugin's fetch.py imports and runs.
+          if [[ ${#TEST_FILES[@]} -gt 0 ]] || grep -q -E '^plugins/|^test/test_plugin_fetch_smoke\.py$' <<< "$CHANGED"; then
+            TEST_FILES+=(test/test_plugin_fetch_smoke.py)
+          fi
 
           # Every plugin imports utilities.py, which imports page_manager.py,
           # size_convert.py and enums.py. A change to one of those modules or
