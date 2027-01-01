@@ -4,7 +4,7 @@ from __future__ import annotations
 from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, DEFAULT_WEB_HEADERS
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request, DEFAULT_WEB_HEADERS
 
 NEUROSCAPE_API_URL = 'https://api.admin.carde.io/api/v2/deckbuilder/cards/search-with-filters/'
 NEUROSCAPE_REFERER = 'https://playneuroscape.com/'
@@ -20,6 +20,8 @@ NEUROSCAPE_PAYLOAD_TEMPLATE = {
 
 class NeuroscapeImageSearcher(ImageSearcher[C]):
     async def find_image_data(self, card: C, face: CardFace = CardFace.FRONT) -> bytes | None:
+        if face != CardFace.FRONT:
+            return None
 
         request_headers = dict(DEFAULT_WEB_HEADERS)
         request_headers['referer'] = NEUROSCAPE_REFERER
@@ -34,7 +36,7 @@ class NeuroscapeImageSearcher(ImageSearcher[C]):
                                                      json=request_payload)
         
         if request_response != None:
-            json_response = request_response.json()
+            json_response = decode_json_response(request_response, NEUROSCAPE_API_URL)
             cards = json_response.get('cards') or []
             if not cards:
                 return None

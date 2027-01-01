@@ -3,7 +3,7 @@ from typing import Optional
 from urllib.parse import urlencode, quote
 
 from plugins.riftbound.domain.RiftboundCard import RiftboundCard
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request
 
 RIFTMANA_CARD_API_TEMPLATE = 'https://riftmana.com/wp-json/card-list/v1/filter?{SEARCH_PARAMS}'
 DEFAULT_SEARCH_PARAMS = {
@@ -32,7 +32,7 @@ class RiftManaCardSearcher(CardNumberResolverLike):
 
         if name_response is not None:
             # Now we can retrieve the card number
-            cards_of_response = name_response.json().get('cards', '')
+            cards_of_response = decode_json_response(name_response, url).get('cards', '')
             match = findall(r'data-card-id="([^"]+)"', cards_of_response)
 
             if match:

@@ -6,6 +6,7 @@ from plugins.mtg.domain.MTGCard import MTGCard
 from plugins.mtg.infrastructure.ScryfallLanguageMapping import to_scryfall_api_lang
 from plugins.mtg.domain.ScryfallOptions import ScryfallOptions
 from plugins.mtg.infrastructure.ScryfallWebRequest import request_scryfall
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, request_metadata_map
 
 API_URL = 'https://api.scryfall.com/cards'
 
@@ -22,7 +23,7 @@ async def _all_printings(uri):
     visited = set()
     while uri and uri not in visited:
         visited.add(uri)
-        response = (await request_scryfall(uri)).json()
+        response = decode_json_response(await request_scryfall(uri), uri)
         printings.extend(response.get('data', []))
         uri = response.get('next_page') if response.get('has_more') else None
     return printings
@@ -86,22 +87,25 @@ class ScryfallCardSearcher(RelatedCardResolverLike):
         return pool[0] if pool else default
 
     async def resolve_printing(self, card: MTGCard):
-        if card.id in self._resolved:
-            return self._resolved[card.id]
+        resolved = request_metadata_map(('scryfall-printings', self), self._resolved)
+        if card.id in resolved:
+            return resolved[card.id]
 
         options = self.options
         if (card.is_token or not options.ignore_set_and_collector_number) and card.set_code and card.collector_number:
             url = f'{API_URL}/{quote(card.set_code, safe="")}/{quote(card.collector_number, safe="")}'
-            printing = (await request_scryfall(url)).json()
+            printing = decode_json_response(await request_scryfall(url), url)
         else:
             try:
-                printing = (await request_scryfall(f'{API_URL}/named', {'exact': card.name})).json()
+                url = f'{API_URL}/named'
+                printing = decode_json_response(await request_scryfall(url, {'exact': card.name}), url)
             except HTTPStatusError as error:
                 if error.response.status_code != 404:
                     raise
-                result = (await request_scryfall(
-                    f'{API_URL}/search', {'q': f'flavor_name:"{card.name}"', 'unique': 'cards'},
-                )).json()
+                url = f'{API_URL}/search'
+                result = decode_json_response(await request_scryfall(
+                    url, {'q': f'flavor_name:"{card.name}"', 'unique': 'cards'},
+                ), url)
                 if not result.get('data'):
                     raise
                 printing = result['data'][0]
@@ -116,7 +120,7 @@ class ScryfallCardSearcher(RelatedCardResolverLike):
                 printings = await self.fetch_printings(printing['prints_search_uri'], card.name)
                 printing = self.select_printing(printings, printing, card.name)
 
-        self._resolved[card.id] = printing
+        resolved[card.id] = printing
         return printing
 
     async def related_tokens(self, card: MTGCard) -> list[MTGCard]:
@@ -129,13 +133,13 @@ class ScryfallCardSearcher(RelatedCardResolverLike):
             if part.get('component') != 'token':
                 continue
             try:
-                token_printing = (await request_scryfall(part['uri'])).json()
+                token_printing = decode_json_response(await request_scryfall(part['uri']), part['uri'])
                 token = MTGCard.from_card_data(
                     part['name'], card.quantity, card.placements[0],
                     token_printing['set'], token_printing['collector_number'], is_token=True,
                 )
                 token.placements = list(card.placements)
-                self._resolved[token.id] = token_printing
+                request_metadata_map(('scryfall-printings', self), self._resolved)[token.id] = token_printing
                 tokens.append(token)
             except Exception as error:
                 print(f'Warning: could not resolve token {part.get("name")}: {error}')

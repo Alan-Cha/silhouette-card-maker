@@ -7,7 +7,7 @@ from plugins.abstraction_base.infrastructure.JSONDeckSearcher import JSONDeckSea
 
 class CookieRunDeckSearcher(JSONDeckSearcher[Card]):
 
-    URL_PATTERN = compile(r'https:\/\/play\.cookieruntcg\.com\/decks\/(.+)')
+    URL_PATTERNS = (compile(r'https:\/\/play\.cookieruntcg\.com\/decks\/(.+)'),)
     API_TEMPLATE = 'https://play-api.carde.io/v1/decks/{deck_id}'
 
     def iter_card_entries(self, payload):

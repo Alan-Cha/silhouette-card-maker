@@ -5,6 +5,11 @@ from plugins.abstraction_base.application.GamePluginPort import GamePluginLike
 
 
 class PluginRegistrationLike(Protocol):
+    """CLI registration; format values belong to the game's declared enum.
+
+    The CLI passes a member of deck_format_enum (or its string value), not
+    members of unrelated enums. Game-specific constructor options may vary.
+    """
     @property
     def deck_format_enum(self) -> type[Enum] | None:
         ...

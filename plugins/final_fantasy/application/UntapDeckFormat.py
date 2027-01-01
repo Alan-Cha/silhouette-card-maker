@@ -11,8 +11,8 @@ class UntapDeckFormat(RegexDeckFormat[FinalFantasyCard]):
         quantity = int(match.group(1))
         name = match.group(2).strip()
         card_code = match.group(3).strip()
-        return FinalFantasyCard.from_entry(
-            id=card_code,
+        return FinalFantasyCard.from_card_data(
+            serial_code=card_code,
             name=name,
             quantity=quantity,
             index=index,

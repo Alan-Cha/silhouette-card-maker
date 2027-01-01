@@ -1,6 +1,6 @@
 from re import compile
 
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, memoized_lookup
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request, memoized_lookup
 from plugins.star_wars_unlimited.domain.StarWarsUnlimitedCard import StarWarsUnlimitedCard
 
 from plugins.star_wars_unlimited.application.CardMetadataPort import CardMetadataLike
@@ -8,7 +8,7 @@ from plugins.star_wars_unlimited.application.CardMetadataPort import CardMetadat
 
 class MissingInformationSearcher(CardMetadataLike):
 
-    CARD_ID_PATTERN = compile(r'([A-Z]+)_(\d+)')
+    CARD_ID_PATTERN = compile(r'([A-Z][A-Z0-9]*)_(\d+)')
     CARD_NAME_DUEL_PATTERN = compile(r'(.+) \/\/.+') # Chancellor Palpatine // Darth Sidious from TWI_017
     
     SWUDB_CARD_NUMBER_URL_TEMPLATE = 'https://api.swu-db.com/cards/{SET_ID}/{SET_NUMBER}?format=json'
@@ -17,16 +17,17 @@ class MissingInformationSearcher(CardMetadataLike):
         return await memoized_lookup(('swu-card-metadata', card.id), lambda: self._lookup(card))
 
     async def _lookup(self, card: StarWarsUnlimitedCard) -> tuple[str, str] | None:
-        match = self.CARD_ID_PATTERN.match(card.id)
+        match = self.CARD_ID_PATTERN.fullmatch(card.id) if isinstance(card.id, str) else None
         if match:
             set_id = match.group(1).strip().lower()
             set_number = int(match.group(2).strip())
 
             # Query for card name
-            request_response = await perform_web_request(self.SWUDB_CARD_NUMBER_URL_TEMPLATE.format(SET_ID=set_id, SET_NUMBER=set_number))
+            url = self.SWUDB_CARD_NUMBER_URL_TEMPLATE.format(SET_ID=set_id, SET_NUMBER=set_number)
+            request_response = await perform_web_request(url)
             if request_response is None:
                 return None
-            card_information = request_response.json()
+            card_information = decode_json_response(request_response, url)
             name = card_information.get('Name')
             if not name:
                 return None

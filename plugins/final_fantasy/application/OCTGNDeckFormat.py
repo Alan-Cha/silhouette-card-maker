@@ -17,8 +17,7 @@ class OCTGNDeckFormat(DeckFormat[FinalFantasyCard]):
             quantity = card_line.get('qty', 1)
             name = match.group(1).strip()
             category = match.group(2).strip()
-            return FinalFantasyCard.from_entry(
-                id=name,
+            return FinalFantasyCard.from_card_data(
                 name=name,
                 quantity=quantity,
                 index=index,

@@ -7,7 +7,7 @@ from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.Deck import Deck
 from plugins.abstraction_base.application.DeckEntryParser import parse_entries
 from plugins.abstraction_base.infrastructure.DeckSearcherAdapter import DeckSearcher
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request
 
 
 class JSONDeckSearcher(DeckSearcher[C]):
@@ -39,4 +39,4 @@ class JSONDeckSearcher(DeckSearcher[C]):
         response = await perform_web_request(url, **options)
         if response is None:
             return Deck(cards=[])
-        return await parse_entries(self.iter_card_entries(response.json()), self.parse_entry)
+        return await parse_entries(self.iter_card_entries(decode_json_response(response, url)), self.parse_entry)

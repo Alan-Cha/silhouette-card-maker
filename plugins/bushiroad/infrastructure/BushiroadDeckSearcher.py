@@ -18,7 +18,7 @@ BUSHIROAD_GAME_TITLE_ID_MAPPING = {
 
 class BushiroadDeckSearcher(JSONDeckSearcher[BushiroadCard]):
 
-    URL_PATTERN = compile(r'https?:\/\/decklog(?:-en)?\.bushiroad\.com\/view\/(\w+)\s*')
+    URL_PATTERNS = (compile(r'https?:\/\/decklog(?:-en)?\.bushiroad\.com\/view\/(\w+)\s*'),)
     API_TEMPLATE = 'https://decklog-en.bushiroad.com/system/app/api/view/{deck_id}'
     DECKLOG_REFERER = 'https://decklog-en.bushiroad.com/'
 

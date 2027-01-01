@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
+from plugins.abstraction_base.infrastructure.ImageManipulation import validate_image_bytes
 from plugins.abstraction_base.infrastructure.WebRequest import RequestPolicy, perform_web_request
 from plugins.mtg.domain.MPCFillCard import MPCFillCard
 
@@ -12,8 +13,6 @@ MAX_ATTEMPTS = 3
 RETRY_DELAY_SECONDS = 2
 
 class MPCFillImageSearcher(ImageSearcher[MPCFillCard]):
-    validate_image_payloads = True
-
     async def find_image_data(self, card: MPCFillCard, face: CardFace = CardFace.FRONT) -> bytes | None:
         source_id = card.artwork_id(face)
         if not source_id:
@@ -32,7 +31,7 @@ class MPCFillImageSearcher(ImageSearcher[MPCFillCard]):
                 data = b64decode(response.content, validate=True)
                 if not data:
                     raise ValueError('empty image response')
-                return await self.prepare_image_data(data)
+                return await validate_image_bytes(data)
             except Exception as exception:
                 error = exception
         print(f'Warning: unable to fetch MPCFill artwork {source_id}: {error}')

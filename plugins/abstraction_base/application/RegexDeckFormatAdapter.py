@@ -9,7 +9,6 @@ from plugins.abstraction_base.domain.Card import C, Card, InvalidCardEntry
 class RegexDeckFormat(DeckFormat[C]):
     PATTERN: Pattern[str]
     strip_entries = False
-    positive_quantity_group: int | str | None = None
 
     def __init__(self, decklist_delimiter: str | None = None):
         if not isinstance(getattr(self, 'PATTERN', None), Pattern):
@@ -20,8 +19,7 @@ class RegexDeckFormat(DeckFormat[C]):
         return self.PATTERN.match(entry.strip() if self.strip_entries else entry)
 
     async def validate_match(self, match: Match[str]) -> bool:
-        return (self.positive_quantity_group is None
-                or int(match.group(self.positive_quantity_group)) > 0)
+        return True
 
     async def parse_entry(self, entry: str, index: int) -> C | None:
         match = self.match_entry(entry)

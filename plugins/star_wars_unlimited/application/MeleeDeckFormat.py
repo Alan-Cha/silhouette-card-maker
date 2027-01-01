@@ -6,7 +6,7 @@ from plugins.star_wars_unlimited.domain.StarWarsUnlimitedCard import StarWarsUnl
 
 class MeleeDeckFormat(RegexDeckFormat[StarWarsUnlimitedCard]):
 
-    PATTERN = compile(r'^(\d+)\s*\|\s*([\w\'\-]+(?:\s+[\w\'\-]+)*)\s*(?:\|\s*(.+))?$') # '{Quantity} {Name} | {Title}'
+    PATTERN = compile(r'^(\d+)\s*\|\s*([^|]+?)\s*(?:\|\s*(.+))?$') # Quantity | Name | Title
 
     async def extract_card(self, match, index):
         name = match.group(2).strip()

@@ -5,9 +5,13 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any, Mapping
 
-from httpx import AsyncClient, HTTPStatusError, RequestError, Response
+from httpx import URL, AsyncClient, HTTPStatusError, InvalidURL, RequestError, Response
+
+if TYPE_CHECKING:
+    # Cloudscraper uses requests; keep that optional dependency runtime-lazy.
+    from requests import Response as RequestsResponse
 
 
 DEFAULT_WEB_HEADERS: Mapping[str, str] = MappingProxyType({
@@ -57,6 +61,12 @@ async def memoized_lookup(key, loader):
     return state.metadata[key]
 
 
+def request_metadata_map(key, standalone: dict) -> dict:
+    """A mutable per-operation metadata map, with a standalone caller fallback."""
+    state = _session.get()
+    return standalone if state is None else state.metadata.setdefault(key, {})
+
+
 @dataclass(frozen=True)
 class RequestPolicy:
     """Provider-specific transport behavior."""
@@ -77,9 +87,45 @@ class RequestPolicy:
 DEFAULT_REQUEST_POLICY = RequestPolicy()
 
 
+def _diagnostic_url(url: str | URL) -> str:
+    """Keep the endpoint, not user info, query parameters or fragments."""
+    try:
+        return str(URL(url).copy_with(username=None, password=None, query=None, fragment=None))
+    except (InvalidURL, ValueError):
+        return '(unavailable URL)'
+
+
+def decode_json_response(response: Response | RequestsResponse, request_url: str) -> Any:
+    """Decode an API response; report transport context if its body is not JSON.
+
+    A successful HTTP status is not proof of a JSON response. Do not expose
+    response bodies or URL credentials (which may include private information).
+    Valid JSON is accepted even if the server labels its content type incorrectly.
+    Preserve the native response decoder for both HTTPX and Cloudscraper.
+    """
+    try:
+        return response.json()
+    except ValueError:
+        try:
+            final_url = response.url or request_url
+        except RuntimeError:
+            final_url = request_url
+        content_type = response.headers.get('content-type', 'not provided')
+        body_kind = 'empty response' if not response.content.strip() else 'invalid JSON'
+        if body_kind != 'empty response' and (
+                'text/html' in content_type.lower() or response.content.lstrip().startswith(b'<')):
+            body_kind = 'HTML or markup response'
+        raise ValueError(
+            f'Expected JSON from {_diagnostic_url(request_url)}; received {body_kind} '
+            f'(HTTP {response.status_code}, Content-Type: {content_type}, '
+            f'{len(response.content)} bytes, final URL: {_diagnostic_url(final_url)}, '
+            f'redirects: {len(response.history)}). '
+            'Check whether the API is accessible without signing in.'
+        ) from None
+
+
 async def perform_web_request(
     request_url: str | None,
-    fallback_url: str | None = None,
     *,
     method: str = 'GET',
     headers: Mapping[str, str] | None = None,
@@ -93,7 +139,7 @@ async def perform_web_request(
 
     Explicitly injected clients remain caller-owned.
     """
-    if not request_url and not fallback_url:
+    if not request_url:
         return None
     sleeper = sleep if sleeper is None else sleeper
     kwargs: dict[str, Any] = {
@@ -115,27 +161,24 @@ async def perform_web_request(
             client = state.client
 
         last_error = None
-        for url in (request_url, fallback_url):
-            if not url:
-                continue
-            for attempt in range(policy.retries + 1):
-                try:
-                    response = await client.request(method, url, **kwargs)
-                    response.raise_for_status()
-                except HTTPStatusError as error:
-                    last_error = error
-                    retry = error.response.status_code in policy.retry_statuses
-                except RequestError as error:
-                    last_error = error
-                    retry = policy.retry_request_errors
-                else:
-                    if policy.success_delay:
-                        await sleeper(policy.success_delay)
-                    return response
-                if not retry or attempt == policy.retries:
-                    break
-                if policy.retry_delay:
-                    await sleeper(policy.retry_delay)
+        for attempt in range(policy.retries + 1):
+            try:
+                response = await client.request(method, request_url, **kwargs)
+                response.raise_for_status()
+            except HTTPStatusError as error:
+                last_error = error
+                retry = error.response.status_code in policy.retry_statuses
+            except RequestError as error:
+                last_error = error
+                retry = policy.retry_request_errors
+            else:
+                if policy.success_delay:
+                    await sleeper(policy.success_delay)
+                return response
+            if not retry or attempt == policy.retries:
+                break
+            if policy.retry_delay:
+                await sleeper(policy.retry_delay)
 
         if last_error is not None:
             if policy.raise_errors:

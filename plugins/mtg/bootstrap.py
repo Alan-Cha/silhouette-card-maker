@@ -22,7 +22,7 @@ from plugins.mtg.application.MTGADeckFormat import MTGADeckFormat
 from plugins.mtg.application.MTGODeckFormat import MTGODeckFormat
 from plugins.mtg.application.ScryfallJSONDeckFormat import ScryfallJSONDeckFormat
 from plugins.mtg.application.SimpleDeckFormat import SimpleDeckFormat
-from plugins.mtg.application.URLDeckFormat import URLDeckFormat
+from plugins.abstraction_base.application.URLDeckFormatAdapter import URLDeckFormat
 from plugins.mtg.domain.ScryfallOptions import ScryfallOptions
 from plugins.mtg.infrastructure.MPCFillImageRepository import MPCFillImageRepository
 from plugins.mtg.infrastructure.MPCFillImageSearcher import MPCFillImageSearcher
@@ -62,10 +62,10 @@ class MTGPlugin(ConfiguredGamePlugin[Card]):
         MTGDeckFormats.MTGO: MTGODeckFormat,
         MTGDeckFormats.SCRYFALL_JSON: ScryfallJSONDeckFormat,
         MTGDeckFormats.SIMPLE: SimpleDeckFormat,
-        MTGDeckFormats.URL: bind_format(URLDeckFormat, deck_searcher=MTGDeckSearcher),
+        MTGDeckFormats.URL: bind_format(URLDeckFormat, deck_searcher=MTGDeckSearcher, allow_multiple_urls=lambda: False),
     }
 
-    def __init__(self, format: MTGDeckFormats, options: ScryfallOptions = ScryfallOptions()):
+    def __init__(self, format: MTGDeckFormats | str, options: ScryfallOptions = ScryfallOptions()):
         self.options = options
         is_mpcfill = MTGDeckFormats(format) == MTGDeckFormats.MPCFILL_XML
         self.card_searcher = None if is_mpcfill else ScryfallCardSearcher(options)
@@ -86,7 +86,7 @@ class MTGPlugin(ConfiguredGamePlugin[Card]):
     async def run(self, decklist: str | Path) -> None:
         if self.deck_format == MTGDeckFormats.MPCFILL_XML:
             async with self.execution_scope():
-                deck = await self.prepare_deck(decklist)
+                deck = await self._prepare_deck(decklist)
                 if not all(isinstance(card, MPCFillCard) for card in deck.cards):
                     raise TypeError('MPCFill requires artwork-slot cards')
                 await download_deck(cast(Deck[MPCFillCard], deck),

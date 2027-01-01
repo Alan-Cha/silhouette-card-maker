@@ -8,7 +8,6 @@ class MTGODeckFormat(RegexDeckFormat[MTGCard]):
     PATTERN = compile(r'^(\d+)\s+(.+)$')
 
     strip_entries = True
-    positive_quantity_group = 1
 
     async def extract_card(self, match, index):
         quantity, name = match.groups()

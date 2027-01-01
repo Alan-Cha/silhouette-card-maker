@@ -5,7 +5,8 @@ from sys import path
 from click import Choice, command, option
 
 # Support running the plugin directly, like the other plugins.
-path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
+if __name__ == '__main__':
+    path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from plugins.abstraction_base.infrastructure.CommandLineAdapter import execute_plugin, fetch_arguments, run_cli
 from plugins.mtg.bootstrap import MTGDeckFormats, MTGPlugin

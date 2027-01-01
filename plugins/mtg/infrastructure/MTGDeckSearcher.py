@@ -7,10 +7,9 @@ from plugins.mtg.domain.MTGCard import MTGCard
 
 
 class MTGDeckSearcher(DeckSearcher[MTGCard]):
-    URL_PATTERN = compile(r'^https?://[^\s]+$', flags=IGNORECASE)
-    API_TEMPLATE = ''  # mtg_parser handles each provider's API.
+    URL_PATTERNS = (compile(r'^https?://[^\s]+$', flags=IGNORECASE),)
 
-    fullmatch_urls = True
+    match_mode = 'fullmatch'
 
     def _extract_deck(self, deck_url):
         # Keep the existing multi-site scraper (including its lazy generators)
@@ -38,4 +37,6 @@ class MTGDeckSearcher(DeckSearcher[MTGCard]):
         return Deck(cards=cards)
 
     async def extract_deck_from_url(self, deck_url: str) -> Deck[MTGCard]:
+        if self.match_url(deck_url) is None:
+            return Deck(cards=[])
         return await to_thread(self._extract_deck, deck_url)

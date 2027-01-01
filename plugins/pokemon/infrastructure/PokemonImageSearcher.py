@@ -4,7 +4,8 @@ from __future__ import annotations
 from plugins.pokemon.domain.PokemonCard import PokemonCard
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
+from plugins.abstraction_base.infrastructure.ImageManipulation import InvalidImageData, validate_image_bytes
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request
 
 LIMITLESS_TCG_URL_TEMPLATE = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/{SET_ID}/{SET_ID}_{CARD_NUMBER}_R_EN_LG.png'
 
@@ -46,42 +47,39 @@ LIMITLESS_TO_POKEMONTCG_SET_ID = {
 
 POKEMONTCG_QUERY_TEMPLATE = 'name:"{CARD_NAME}" number:{CARD_NUMBER}'
 
-_failed_tcg_sets = set()
-_failed_pocket_sets = set()
-
 class PokemonImageSearcher(ImageSearcher[PokemonCard]):
     async def find_image_data(self, card: PokemonCard, face: CardFace = CardFace.FRONT) -> bytes | None:
-
+        if face != CardFace.FRONT:
+            return None
         print(card.id)
+        number = str(card.card_number).zfill(3)
+        urls = [
+            LIMITLESS_TCG_URL_TEMPLATE.format(SET_ID=card.set, CARD_NUMBER=number),
+            LIMITLESS_POCKET_URL_TEMPLATE.format(SET_ID=card.set, CARD_NUMBER=number),
+        ]
+        if card.set in LIMITLESS_TO_POKEMONTCG_SET_ID:
+            urls.append(POKEMONTCG_IMAGE_URL_TEMPLATE.format(
+                SET_ID=LIMITLESS_TO_POKEMONTCG_SET_ID[card.set], CARD_NUMBER=card.card_number))
 
-        card_image = None
-        if card.set not in _failed_tcg_sets:
-            url = LIMITLESS_TCG_URL_TEMPLATE.format(SET_ID=card.set, CARD_NUMBER=str(card.card_number).zfill(3))
-            card_image = await perform_web_request(url)
-            if card_image is None:
-                _failed_tcg_sets.add(card.set)
-        
-        if card_image is None and card.set not in _failed_pocket_sets:
-            url = LIMITLESS_POCKET_URL_TEMPLATE.format(SET_ID=card.set, CARD_NUMBER=str(card.card_number).zfill(3))
-            card_image = await perform_web_request(url)
-            if card_image is None:
-                _failed_pocket_sets.add(card.set)
+        invalid = None
+        for url in urls:
+            response = await perform_web_request(url)
+            data = await self.image_data_from_response(response)
+            if data:
+                try:
+                    return await validate_image_bytes(data)
+                except InvalidImageData as error:
+                    invalid = error
 
-        if card_image is None and card.set in LIMITLESS_TO_POKEMONTCG_SET_ID:
-            pokemontcg_set_id = LIMITLESS_TO_POKEMONTCG_SET_ID[card.set]
-            url = POKEMONTCG_IMAGE_URL_TEMPLATE.format(SET_ID=pokemontcg_set_id, CARD_NUMBER=card.card_number)
-            card_image = await perform_web_request(url)
-
-        if card_image is None:
-            query = POKEMONTCG_QUERY_TEMPLATE.format(CARD_NAME=card.name, CARD_NUMBER=card.card_number)
-            payload = {'q': query}
-            request_response = await perform_web_request(request_url=POKEMONTCG_API_URL, params=payload)
-            cards = request_response.json().get('data', []) if request_response is not None else []
-
-            if cards:
-                image_url = cards[0].get('images', {}).get('large')
-                card_image = await perform_web_request(image_url)
-
-        if card_image != None:
-
-            return await self.image_data_from_response(card_image)
+        query = POKEMONTCG_QUERY_TEMPLATE.format(CARD_NAME=card.name, CARD_NUMBER=card.card_number)
+        response = await perform_web_request(request_url=POKEMONTCG_API_URL, params={'q': query})
+        cards = (decode_json_response(response, POKEMONTCG_API_URL).get('data') or []) if response is not None else []
+        if cards:
+            image_url = (cards[0].get('images') or {}).get('large')
+            if image_url:
+                data = await self.image_data_from_response(await perform_web_request(image_url))
+                if data:
+                    return await validate_image_bytes(data)
+        if invalid is not None:
+            raise invalid
+        return None

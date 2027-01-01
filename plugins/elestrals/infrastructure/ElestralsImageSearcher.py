@@ -13,6 +13,8 @@ ELESTRALS_IMAGE_PATTERN = r'https://res\.cloudinary\.com/drmapg0vi/image/upload/
 
 class ElestralsImageSearcher(ImageSearcher[C]):
     async def find_image_data(self, card: C, face: CardFace = CardFace.FRONT) -> bytes | None:
+        if face != CardFace.FRONT:
+            return None
 
         print(card.id)
 
@@ -26,4 +28,4 @@ class ElestralsImageSearcher(ImageSearcher[C]):
             if match:
                 for image_url in match:
                     if "NoWatermark" in image_url: break
-                return await self.download_image_data(image_url[:-1])
+                return await self.download_image_data(image_url.removesuffix('\\'))

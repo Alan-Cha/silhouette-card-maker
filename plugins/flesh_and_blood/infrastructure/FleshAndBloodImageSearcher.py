@@ -7,7 +7,7 @@ from plugins.flesh_and_blood.domain.Pitch import Pitch
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, memoized_lookup
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response, perform_web_request, memoized_lookup
 
 FLESH_AND_BLOOD_API_URL_TEMPLATE = 'https://api.cardvault.fabtcg.com/carddb/api/v1/advanced-search/?name={CARD_NAME}{PITCH}'
 
@@ -23,20 +23,15 @@ class FleshAndBloodImageSearcher(ImageSearcher[FleshAndBloodCard]):
 
         async def lookup():
             response = await perform_web_request(url)
-            results = (response.json().get('results') or []) if response is not None else []
+            results = (decode_json_response(response, url).get('results') or []) if response is not None else []
             return results[0] if results else None
 
         card_from_response = await memoized_lookup(('fab-printing', url), lookup)
-        if card_from_response is not None:
-
-            card_faces = card_from_response.get('faces', [{}, {}])
-            match face:
-                case CardFace.FRONT:
-                    if len(card_faces) < 1: return None
-                case CardFace.BACK: 
-                    if len(card_faces) < 2: return None
-
-            image_url = card_faces[1 if face == CardFace.BACK else 0].get('image', {}).get('large', None)
-
-            if image_url != None:
-                return await self.download_image_data(image_url)
+        if card_from_response is None:
+            return None
+        card_faces = card_from_response.get('faces') or []
+        index = 1 if face == CardFace.BACK else 0
+        if index >= len(card_faces):
+            return None
+        image_url = ((card_faces[index] or {}).get('image') or {}).get('large')
+        return await self.download_image_data(image_url) if image_url else None

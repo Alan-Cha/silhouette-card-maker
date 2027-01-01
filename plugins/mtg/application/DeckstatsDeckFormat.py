@@ -7,7 +7,6 @@ class DeckstatsDeckFormat(RegexDeckFormat[MTGCard]):
     PATTERN = compile(r'^(\d+)\s+(?:\[(\w+)?#([^\]]+)\]\s+)?(.+)$')
 
     strip_entries = True
-    positive_quantity_group = 1
 
     async def extract_card(self, match, index):
         quantity, set_code, collector_number, name = match.groups()

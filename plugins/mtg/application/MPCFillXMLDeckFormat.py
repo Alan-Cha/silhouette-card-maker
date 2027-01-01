@@ -1,16 +1,15 @@
 from xml.etree import ElementTree as ET
 
-from plugins.abstraction_base.application.DeckFormatAdapter import DeckFormat
+from plugins.abstraction_base.application.DeckFormatPort import DeckFormatLike
 from plugins.abstraction_base.domain.Deck import Deck
 from plugins.mtg.domain.MPCFillCard import MPCFillCard
 
 
-class MPCFillXMLDeckFormat(DeckFormat[MPCFillCard]):
-    def valid_entry(self, card_line):
-        return bool(card_line.get('front_id'))
+class MPCFillXMLDeckFormat(DeckFormatLike[MPCFillCard]):
+    accepts_inline = False
 
-    async def parse_entry(self, card_line, index):
-        if not self.valid_entry(card_line):
+    def _parse_slot(self, card_line: dict, index: int) -> MPCFillCard | None:
+        if not card_line.get('front_id'):
             return None
         return MPCFillCard.from_slot(
             index, card_line['front_id'], card_line['front_name'],
@@ -37,12 +36,16 @@ class MPCFillXMLDeckFormat(DeckFormat[MPCFillCard]):
                     slot = int(value)
                     if not 0 <= slot < quantity:
                         raise ValueError(f'MPCFill slot out of range: {slot}')
-                    slots[slot][f'{side}_id'] = image_id
-                    slots[slot][f'{side}_name'] = name
+                    id_key, name_key = f'{side}_id', f'{side}_name'
+                    assignment = slots[slot]
+                    if id_key in assignment and (assignment[id_key], assignment[name_key]) != (image_id, name):
+                        raise ValueError(f'Conflicting MPCFill {side} artwork assignments for slot {slot}')
+                    assignment[id_key] = image_id
+                    assignment[name_key] = name
 
         cards = []
         for index, slot in enumerate(slots, start=1):
-            card = await self.parse_entry(slot, index)
+            card = self._parse_slot(slot, index)
             if card is not None:
                 cards.append(card)
             else:

@@ -1,4 +1,4 @@
-# Plugin Abstraction Baseline
+# Plugin abstraction baseline
 
 The baseline supplies the shared application, domain, and infrastructure
 logic for the game plugins. Game-specific parsing, card fields, printing and
@@ -71,8 +71,8 @@ each factory declares boolean `accepts_inline`, validates image source metadata,
 and constructs the selected
 parser and repository. There is no duplicate capability list. The pure
 application `GamePlugin` accepts an actual parser, image repository, reader
-callable and optional execution-scope factory, identity resolver and related
-card provider. It can run without HTTP or filesystem dependencies.
+callable and optional execution-scope factory, identity
+resolver and related card provider. It can run without HTTP or filesystem dependencies.
 
 For formats requiring a dependency, `bind_format()` binds factories rather
 than sharing an instance across invocations:
@@ -87,13 +87,22 @@ deck_formats = {
 
 Import the shared `URLDeckFormat` from application/URLDeckFormatAdapter
 when only the provider differs; create a subclass only to change parsing
-behavior. `BoundFormat` and its `FormatFactoryLike` contract both live in
+behavior. For MTG and Arkham single-URL input, bind the constructor option
+`allow_multiple_urls=lambda: False` alongside the searcher factory. No
+separate single-URL subclass is needed. `BoundFormat` and its `FormatFactoryLike` contract both live in
 the common composition root. `BoundFormat.accepts_inline` is derived from
 the format class. Source selection
 uses `MultiSourceGamePlugin` from the common bootstrap, declaring
 `image_source_enum`, `default_image_source` and `image_searcher_factories`.
 Registration is validated once before the selected source, parser and
-repository are constructed. Single-source registrations must not declare
+repository are constructed. Format constructors must accept their declared
+bound keyword arguments; bound dependency factories and all registered
+image searcher factories must accept zero arguments. Signature inspection
+does not invoke factories (and skips callables with no inspectable signature).
+The selected parser and image searcher are checked structurally during
+composition; constructor dependencies are validated by the consumers that
+know their required operations. No nominal adapter inheritance is required.
+Single-source registrations must not declare
 source-selection metadata. The existing case-insensitive `--source` option comes from the CLI adapter's
 registration metadata, not a concrete class test. Override
 `create_image_repository()` only for specialized composition (MTG).
@@ -137,6 +146,14 @@ grouped artwork through the repository interface with bounded concurrency
 while preserving explicit slots and front/back pairing.
 All these paths share the preparation pipeline.
 
+For providers that resolve each entry independently (ArkhamDB and Archon
+Arcana), declare `card_resolver = staticmethod(resolve_card)` on the
+registration. Composition binds it to the existing asynchronous deck
+identity hook, without a new interface or a plugin constructor override.
+The configured `continue_on_card_error` policy applies to resolution,
+artwork lookup and export; a cancellation is never treated as a tolerable
+card failure. Deck-level resolvers (such as Riftbound) remain independent.
+
 ## Deck format adapters
 
 - `DeckFormat`: override synchronous `iter_card_entries(text)` for JSON, XML,
@@ -158,17 +175,23 @@ All these paths share the preparation pipeline.
   Specialized formats inherit `RegexDeckFormat[ConcreteCard]` and implement
   its abstract `extract_card(match, index)` hook. This removes the unsafe
   cast from an ordinary Card to an arbitrary subtype. Shared parsing
-  matches each entry once. Optional `strip_entries`,
-  `positive_quantity_group`, `match_entry()`, and async `validate_match()`
-  support custom normalization, alternatives and provider validation.
+  matches each entry once. Optional `strip_entries`, `match_entry()` and
+  async `validate_match()` support custom normalization, alternatives and
+  provider validation. Positive quantities are enforced by Card.from_entry,
+  not by a second regex-format option.
 - `URLDeckFormat`: independently implements the deck-format port and
   receives a `DeckSearcherLike` in its constructor. The composition root
   binds the concrete provider. It loads multiple URL lines by default
-  and rebases placements between decks. Set `allow_multiple_urls = False`
-  for MTG-style single-URL validation. DeckSearcher supports one or more
-  regex URL patterns and optional full matching.
-- `JSONDeckSearcher`: remote JSON providers declare URL_PATTERN (or
-  URL_PATTERNS), an API_TEMPLATE containing `{deck_id}`, a synchronous
+  and rebases placements between decks. Remote extraction validates its own
+  reference and returns an empty deck for an unsupported reference; multiple
+  URL lines therefore no longer require a separate precheck. Pass
+  `allow_multiple_urls=False` for MTG/Arkham-style single-URL validation
+  with its distinct invalid-URL diagnostic. The existing async
+  `is_url_for_deck` interface remains available for validation-only callers.
+  DeckSearcher declares a tuple of
+  compiled `URL_PATTERNS`; choose `match_mode` from `match` (default),
+  `fullmatch` or `search` for the provider.
+- `JSONDeckSearcher`: remote JSON providers declare URL_PATTERNS, an API_TEMPLATE containing `{deck_id}`, a synchronous
   `iter_card_entries(data)` and an async `parse_entry(entry, index)`.
   Override `request_for_match(match)` for a custom endpoint, headers or
   parameters; return (url, request_options). The shared implementation
@@ -233,14 +256,26 @@ All image searchers inherit ImageSearcher. Implement the abstract
 `find_image_data(card, face=CardFace.FRONT)` hook to return artwork bytes, using `download_image_data(url,
 fallback_url=...)`, `image_data_from_response()`, or `prepare_image_data()`
 as appropriate. DirectImageSearcher provides declarative URL/fallback
-templates and per-face URL hooks. The opt-in `validate_image_payloads`
-verifies image integrity without transcoding (MTG). Provider-specific
-printing, face selection, and transformations stay in their providers.
+templates, per-face URL hooks and an optional provider `request_policy`.
+Image fallback validates each image candidate before accepting it.
+Providers with their own retry or per-face error policies (MPCFill and
+Scryfall) explicitly call `validate_image_bytes` within those policies.
+All storage ingress is validated regardless; no extra validation flag is
+needed on the base adapter. Provider-specific printing and face selection
+stay in their providers. The shared asynchronous `prepare_portrait_image`
+helper takes explicit rotation, encoding and EXIF options; Arkham's and
+SWU's intentional PNG output, opposite rotation directions, and LOTR's
+EXIF-aware pass-through semantics remain unchanged.
 
-ImageManipulation.create_card_image(id, data) calls guess_file_extensions
-to identify the actual byte format; unknown signatures retain the existing
-.png fallback. Inference happens once when newly downloaded or disk-read
-bytes enter the repository. Already inferred immutable images can be
+ImageManipulation.create_card_image(id, data) uses the same byte-based
+extension inference implementation as guess_file_extensions. It validates
+the bytes with Pillow
+(verify and decode) before assigning a filename; undecodable payloads
+raise `InvalidImageData` instead of being saved as PNG. The extension
+helper uses Pillow's format when filetype cannot recognize a decodable
+signature, retaining its legacy default only if no extension is found.
+Inference happens once when newly downloaded or disk-read bytes enter
+the repository. Already inferred immutable images can be
 renamed for output without repeating detection. Directly constructed or
 dataclass-replaced CardImage objects are treated as untrusted metadata
 and inferred again. Named CardImage objects are created at the repository/storage boundary,
@@ -251,23 +286,43 @@ not by image searchers.
   artwork regardless of which card or face references it.
 - ImageCacheAdapter finds the precise filename stem in the requested face
   directory without relying on extension. For multiple variants, the
-  newest modification time wins, with name as a deterministic tie-breaker.
-  A legacy mislabelled file is repaired on retrieval.
+  newest **valid** modification time wins, with name as a deterministic
+  tie-breaker. Invalid variants are skipped so a valid older image can
+  be reused. A legacy mislabelled valid file is repaired on retrieval.
+  If no valid variant is found, retrieval returns a cache miss. Invalid
+  originals stay untouched until a valid replacement is safely stored;
+  an invalid download cannot replace a valid cache entry.
 - `ImageCacheAdapter.save_cached_image(card_id, image, face)` takes an
   explicit artwork identity rather than deriving it from a potentially
   untrusted filename. Both CardImage and raw bytes are accepted. Cache
   directories are created on demand, not on construction. None is not a
   supported cache-write payload; invalid payload types raise TypeError.
-- CachedImageRepository delegates output persistence to infrastructure/
-  CardImageExporter.export_card_images. The repository facade remains unchanged.
-  The exporter saves each face using the physical card ID,
-  placement, copy index, and the inferred extension. Corresponding fronts
-  and backs therefore share a stem even if extensions differ. Copies of
-  one face are written in one filesystem worker, retaining atomic
-  per-file replacement.
+- `ImageRepositoryLike.save_images(cards)` owns the batch allocation and
+  reports one result per input card in input order (None on success, the
+  exception on failure). CachedImageRepository computes the collision-safe
+  plan before parallel export and delegates file persistence to
+  CardImageExporter. The first occurrence keeps its historical stem; later
+  collisions receive a deterministic digest suffix, with other preferred
+  stems reserved first. Comparisons account for case and Unicode
+  normalization; both faces receive identical allocated stems. Repeated
+  references to the same card object are also allocated independently.
+  Use save_images for a deck; save_image remains for individual streaming
+  exports. No optional export-scope factory is needed. Allocation is
+  scoped to a batch, not a global registry of unrelated exports.
+- Cache identities are claimed lazily in `.identities/<face>/` within the
+  cache namespace. Known sanitized-name, case, or Unicode-equivalent
+  collisions receive separate stable physical stems. An untracked exact
+  historical stem may be adopted by its first requesting identity; its
+  original ownership cannot be established retrospectively. Differently
+  cased or normalized untracked filenames are not adopted. Keep the
+  ownership records alongside the cached artwork.
 - Both stores use shared face-directory and atomic file-write functions.
-  After a successful write, obsolete same-stem extensions are removed.
-  Keep unrelated sidecar files out of these dedicated image directories.
+  Same-stem reads, writes, repairs and stale-extension cleanup are
+  serialized using local process advisory locks. Cooperating processes
+  must use the same temporary directory; do not run older writers against
+  the same cache simultaneously. Lock files remain outside artwork
+  directories. After successful replacement, obsolete same-stem
+  extensions are removed. Keep unrelated sidecars out of face directories.
 
 ### Filename sanitization
 
@@ -295,10 +350,24 @@ reserved base names or trailing-dot/space rules.
 
 Use native keywords with perform_web_request: method, headers, params,
 json, and policy. RequestPolicy controls timeouts, redirects, retryable
-statuses, network retries, delays, and error handling. A fallback continues
-to use the original method, payload, headers, and policy. Default headers
+statuses, network retries, delays, and error handling. The transport helper
+accepts one URL. Artwork-aware fallbacks belong to ImageSearcher, which
+retains the original method, payload, headers, and policy while choosing a
+valid image. Default headers
 are immutable. Default behavior remains no retries, no redirects, and a
 75 ms successful-request delay (per request, not a global rate limiter).
+
+Use `decode_json_response(response, request_url)` for HTTP response bodies
+that are expected to contain JSON. Check for a missing response first when
+the provider's request policy permits one. The decoder accepts valid JSON
+regardless of the declared content type; malformed/empty/HTML responses
+raise a contextual ValueError reporting status, content type and redirect
+destination without response bodies, URL credentials or query parameters.
+Payload schemas, provider fallbacks, status-error handling and request
+policies remain the responsibility of the provider adapters. The decoder
+also accepts the existing lazily imported Cloudscraper response for Master
+Vault; its transport is unchanged. Local JSON decklists, cached ownership
+records, HTML-embedded JSON and binary artwork do not use this decoder.
 
 A request_session() scope lazily creates one HTTP client, reuses it for the
 execution and nested calls, then closes it on exit even on errors. Direct

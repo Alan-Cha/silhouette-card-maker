@@ -2,7 +2,8 @@ from pathlib import Path
 from sys import path
 
 # Preserve direct script execution as well as module imports.
-path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
+if __name__ == '__main__':
+    path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from plugins.abstraction_base.infrastructure.CommandLineAdapter import create_fetch_command, run_cli
 from plugins.star_wars_unlimited.bootstrap import StarWarsUnlimitedPlugin

@@ -7,7 +7,7 @@ from plugins.abstraction_base.infrastructure.JSONDeckSearcher import JSONDeckSea
 
 class ChronoCoreDeckSearcher(JSONDeckSearcher[Card]):
 
-    URL_PATTERN = compile(r'https:\/\/sleeved.gg\/chrono-core\/decks\/(.+)')
+    URL_PATTERNS = (compile(r'https:\/\/sleeved.gg\/chrono-core\/decks\/(.+)'),)
     API_TEMPLATE = 'https://api.sleeved.gg/decks/{deck_id}'
 
     def iter_card_entries(self, data):

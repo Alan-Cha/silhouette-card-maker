@@ -5,6 +5,8 @@ from plugins.netrunner.application.SetValidatorPort import SetValidatorLike
 
 class SetValidatedDeckFormat(NamedRegexDeckFormat):
     def __init__(self, set_validator: SetValidatorLike):
+        if not callable(set_validator):
+            raise TypeError('Set-validated deck formats require a set validator')
         self.set_validator = set_validator
         super().__init__()
 

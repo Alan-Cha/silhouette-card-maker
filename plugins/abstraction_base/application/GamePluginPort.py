@@ -10,7 +10,7 @@ from plugins.abstraction_base.domain.Deck import Deck
 
 
 class GamePluginLike(Protocol[C]):
-    """Inbound deck-processing lifecycle. Invalid documents and storage failures propagate."""
+    """Inbound deck-processing lifecycle. Invalid documents and cancellation propagate; configured policies may report and tolerate per-card failures."""
 
     @abstractmethod
     async def prepare_deck(self, decklist: str | Path) -> Deck[C]:

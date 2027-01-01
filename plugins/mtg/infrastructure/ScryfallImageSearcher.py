@@ -7,7 +7,8 @@ from PIL import Image
 
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
-from plugins.abstraction_base.infrastructure.ImageManipulation import prepare_for_image_manipulation
+from plugins.abstraction_base.infrastructure.ImageManipulation import prepare_for_image_manipulation, validate_image_bytes
+from plugins.abstraction_base.infrastructure.WebRequest import decode_json_response
 from plugins.mtg.domain.MTGCard import MTGCard
 from plugins.mtg.domain.ScryfallLanguage import ScryfallLanguage
 from plugins.mtg.infrastructure.ScryfallLanguageMapping import to_scryfall_api_lang
@@ -29,8 +30,6 @@ def _meld_half(image, part_index):
 
 
 class ScryfallImageSearcher(ImageSearcher[MTGCard]):
-    validate_image_payloads = True
-
     def __init__(self, options: ScryfallOptions, card_searcher: ScryfallCardSearcher):
         self.options = options
         self.card_searcher = card_searcher
@@ -65,7 +64,7 @@ class ScryfallImageSearcher(ImageSearcher[MTGCard]):
         index = next((index for index, part in enumerate(halves) if part['name'] == printing['name']), -1)
         if index < 0:
             return None
-        result_printing = (await request_scryfall(result['uri'])).json()
+        result_printing = decode_json_response(await request_scryfall(result['uri']), result['uri'])
         data = (await request_scryfall(result_printing['image_uris']['png'])).content
         image = prepare_for_image_manipulation(data)
         return await to_thread(_meld_half, image, index)
@@ -90,7 +89,7 @@ class ScryfallImageSearcher(ImageSearcher[MTGCard]):
                     data = await self.fetch_image(printing, face)
 
             if data:
-                return await self.prepare_image_data(data)
+                return await validate_image_bytes(data)
             print(f'Warning: empty image for {card.name} ({face.value})')
         except Exception as error:
             # A failed face must not discard a successful front or abort the remaining deck.

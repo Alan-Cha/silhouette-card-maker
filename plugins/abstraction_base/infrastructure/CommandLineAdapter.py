@@ -2,7 +2,7 @@ from asyncio import run
 
 from click import Choice, argument, command, option
 
-from plugins.abstraction_base.application.PluginRegistration import PluginRegistrationLike
+from plugins.abstraction_base.infrastructure.PluginRegistrationPort import PluginRegistrationLike
 
 from plugins.abstraction_base.infrastructure import CommandLineEncoder
 from plugins.abstraction_base.infrastructure.DecklistReader import validate_decklist_source
