@@ -162,13 +162,15 @@ name,CMC,Type,Color,Set,Collector Number,Rarity,Color Category,status,Finish,may
 
 Magic: The Gathering Online `.dek` XML format. Sideboard cards are included.
 
+Each card is fetched in the exact printing given by its `CatID`. If Scryfall doesn't recognize a `CatID`, which can happen with foil copies, the card is fetched by name and listed in a warning at the end. To fetch every card by name, use `--ignore_set_and_collector_number`.
+
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <Deck xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <NetDeckID>0</NetDeckID>
   <PreconstructedDeckID>0</PreconstructedDeckID>
-  <Cards CatID="12345" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
-  <Cards CatID="67890" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
+  <Cards CatID="32859" Quantity="4" Sideboard="false" Name="Lightning Bolt" Annotation="0" />
+  <Cards CatID="60943" Quantity="2" Sideboard="true" Name="Pyroblast" Annotation="0" />
 </Deck>
 ```
 
