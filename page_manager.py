@@ -1,11 +1,11 @@
+import io
 import math
 from typing import List, NamedTuple, Tuple
 
+import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
-import matplotlib.lines as mlines
 from PIL import Image
-import io
 
 import size_convert
 from enums import Orientation, Registration
@@ -18,6 +18,10 @@ MIN_REG_LENGTH_MM = 5.0
 MIN_REG_THICKNESS_MM = 0.5
 MIN_REG_INSET_MM = 10.0
 REG_PADDING_MM = 1.5  # Extra clearance around registration marks
+
+class LayoutError(ValueError):
+    """No layout fits the cards on the paper."""
+
 
 class CardLayout(NamedTuple):
     card_width_px: int
@@ -264,7 +268,7 @@ def select_best_margins(
         (cols, rows, margin_x, margin_y, usable_width, usable_height)
 
     Failure:
-        Raises ValueError if no valid layout exists.
+        Raises LayoutError if no valid layout exists.
 
     Corner rule:
     A layout overlaps a corner zone if the grid intrudes within corner_len
@@ -330,7 +334,7 @@ def select_best_margins(
         record_if_valid(max_cols, rows_clear, margin_x, margin_y, usable_width, usable_height)  # candidate 3
 
     if best is None:
-        raise ValueError(
+        raise LayoutError(
             "No valid layout fits without intruding into corner exclusion zones."
         )
 
@@ -383,7 +387,7 @@ def generate_layout(
     orientation, and strict registration mark corner exclusion zones.
 
     Raises:
-        ValueError if no valid layout exists.
+        LayoutError if no valid layout exists.
     """
 
     # Equivalent to double the bleed
