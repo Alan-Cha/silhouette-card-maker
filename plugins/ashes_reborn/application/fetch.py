@@ -1,28 +1,13 @@
-from sys import path
 from pathlib import Path
-from click import command, argument, Choice, option
-from asyncio import run
+from sys import path
 
-# Add plugin directory to path to allow imports when run as a script
+# Preserve direct script execution as well as module imports.
 path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
-from plugins.ashes_reborn.application.AshesRebornPlugin import AshesRebornDeckFormats, AshesRebornPlugin
-from plugins.ashes_reborn.domain.ImageServerSource import ImageServerSource
+from plugins.abstraction_base.infrastructure.CommandLineAdapter import create_fetch_command, run_cli
+from plugins.ashes_reborn.bootstrap import AshesRebornPlugin
 
-@command()
-@argument('deck_path')
-@argument('format', type=Choice([t.value for t in AshesRebornDeckFormats], case_sensitive=False))
-@option("--source", default=ImageServerSource.ASHES.value, type=Choice([t.value for t in ImageServerSource], case_sensitive=False), show_default=True, help="The desired image source.")
-def cli(deck_path: str, format: AshesRebornDeckFormats, source: ImageServerSource):
-    is_deck_a_file: bool = Path(deck_path).exists()
-
-    plugin = AshesRebornPlugin(AshesRebornDeckFormats(format), ImageServerSource(source))
-
-    if not plugin.is_inline_format and not is_deck_a_file:
-        print(f'{deck_path} is not a valid file.')
-        return
-    
-    run(plugin.run(deck_path))
+cli = create_fetch_command(AshesRebornPlugin)
 
 if __name__ == '__main__':
-    cli()
+    run_cli(cli)

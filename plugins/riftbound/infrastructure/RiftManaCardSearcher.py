@@ -13,13 +13,16 @@ DEFAULT_SEARCH_PARAMS = {
     'page': 1,
 }
 
-class RiftManaCardSeacher():
+from plugins.riftbound.application.CardNumberResolverPort import CardNumberResolverLike
+
+
+class RiftManaCardSearcher(CardNumberResolverLike):
     async def get_card_number(self, card: RiftboundCard) -> Optional[str]:
         
         # Get the internal information based on the card name to route to the card itself
         sanitized = sub(r'[^A-Za-z0-9 \-]+', '', card.name)
 
-        search_params = DEFAULT_SEARCH_PARAMS
+        search_params = dict(DEFAULT_SEARCH_PARAMS)
         search_params['search'] = sanitized
         encoded_params = urlencode(search_params, quote_via=quote)
 

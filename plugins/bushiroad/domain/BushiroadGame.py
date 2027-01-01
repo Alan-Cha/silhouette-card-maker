@@ -9,12 +9,3 @@ class BushiroadGameTitle(str, Enum):
     GODZILLA           = 'Godzilla'
     HOLOLIVE           = 'Hololive'
     PALWORLD           = 'Palworld'
-
-BUSHIROAD_GAME_TITLE_ID_MAPPING = {
-    '1': BushiroadGameTitle.CARDFIGHT_VANGUARD,
-    '2': BushiroadGameTitle.WEISS_SCHWARZ,
-    '6': BushiroadGameTitle.SHADOWVERSE_EVOLVE,
-    '7': BushiroadGameTitle.GODZILLA,
-    '8': BushiroadGameTitle.HOLOLIVE,
-    '9': BushiroadGameTitle.PALWORLD,
-}

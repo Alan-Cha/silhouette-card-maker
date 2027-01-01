@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import TypeVar
+from plugins.abstraction_base.domain.CardIdentity import card_id
 
-from plugins.abstraction_base.domain.Card import CardLike
-from plugins.abstraction_base.domain.CardImage import CardImage
+from plugins.abstraction_base.domain.Card import Card
+
+T = TypeVar("T", bound="SorceryCard")
+
 
 @dataclass
-class SorceryCard(CardLike):
-    id: str
-    name: str
-    quantity: int
-    placements: list[int]
-    front_image: Optional[CardImage]
-    back_image: Optional[CardImage]
-    variant_image_url: str
+class SorceryCard(Card):
+    variant_image_url: str | None
+
+    @classmethod
+    def from_card_data(cls: type[T], name: str, quantity: int | str, index: int,
+                       variant_id: str | int | None, variant_image_url: str | None) -> T:
+        return cls.from_entry(id=card_id(name, 'sorcery', name, variant_id, variant_image_url),
+                              name=name, quantity=quantity, index=index,
+                              variant_image_url=variant_image_url)

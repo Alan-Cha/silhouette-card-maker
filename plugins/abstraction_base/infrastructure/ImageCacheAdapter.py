@@ -1,51 +1,51 @@
+from asyncio import to_thread
 from pathlib import Path
-from typing import Optional
 
 from plugins.abstraction_base.domain.CardFace import CardFace
 from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import ImageCacheLike, DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.EnsurePath import EnsurePath
+from plugins.abstraction_base.infrastructure.ImageCachePort import ImageCacheLike
+from plugins.abstraction_base.infrastructure.ImageManipulation import normalize_card_image
+from plugins.abstraction_base.infrastructure.ImageFile import (
+    get_face_directory, image_file_stem, matching_image_files, remove_stale_image_files, write_image_file,
+)
+
 
 class ImageCacheAdapter(ImageCacheLike):
-
     def __init__(self, game: str):
         self.game = game
+        self.cache_path = Path('.cache') / 'images' / game
 
-        image_cache_path = Path('.cache') / 'images'
-        self.cache_path = image_cache_path / self.game
+    def face_directory(self, face: CardFace) -> Path:
+        return get_face_directory(self.cache_path, face)
 
-        front_cache = self.cache_path / 'front'
-        back_cache = self.cache_path / 'double_sided'
-
-        EnsurePath(front_cache)
-        EnsurePath(back_cache)
-
-    async def get_face_folder(self, face: CardFace) -> str:
-        return 'double_sided' if face == CardFace.BACK else 'front'
-
-    async def get_cached_image_path_by_card_id(self, card_id: str, face: CardFace) -> Path:
-        face_folder = await self.get_face_folder(face)
-        return self.cache_path / face_folder / DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card_id)
-    
-    async def get_cached_image_path_by_filename(self, filename: str, face: CardFace) -> Path:
-        face_folder = await self.get_face_folder(face)
-        return self.cache_path / face_folder / filename
-
-    async def get_cached_image(self, card_id, face = CardFace.FRONT):
-        cached_image_path = await self.get_cached_image_path_by_card_id(card_id, face)
+    def _find_cached_path(self, card_id: str | int, face: CardFace) -> Path | None:
         try:
-            with open(cached_image_path, 'rb') as image_file:
-                return CardImage(
-                    filename=DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card_id),
-                    content_type=DEFAULT_IMAGE_CONTENT_TYPE,
-                    data=image_file.read()
-                )
+            paths = matching_image_files(self.face_directory(face), image_file_stem(card_id))
+            return max(paths, key=lambda p: (p.stat().st_mtime_ns, p.name), default=None)
         except FileNotFoundError:
             return None
-    
-    async def save_cached_image(self, image, face = CardFace.FRONT):
-        if image != None:
-            cached_image_path = await self.get_cached_image_path_by_filename(image.filename, face)
-            print(face, cached_image_path)
-            with open(cached_image_path, 'wb') as image_file:
-                image_file.write(image.data)
+
+    async def get_cached_image(self, card_id: str | int, face: CardFace = CardFace.FRONT) -> CardImage | None:
+        cached_path = await to_thread(self._find_cached_path, card_id, face)
+        if cached_path is None:
+            return None
+        try:
+            data = await to_thread(cached_path.read_bytes)
+        except FileNotFoundError:
+            return None
+
+        # A disk hit is an ingress boundary: repair old/mislabeled extensions.
+        image = await normalize_card_image(card_id, data)
+        canonical_path = self.face_directory(face) / image.filename
+        if canonical_path != cached_path:
+            await to_thread(write_image_file, canonical_path, image.data)
+        else:
+            await to_thread(remove_stale_image_files, canonical_path)
+        return image
+
+    async def save_cached_image(self, card_id: str | int, image: CardImage | bytes,
+                                face: CardFace = CardFace.FRONT) -> None:
+        if not isinstance(image, (CardImage, bytes)):
+            raise TypeError('Cache writes require a CardImage or bytes')
+        normalized = await normalize_card_image(card_id, image)
+        await to_thread(write_image_file, self.face_directory(face) / normalized.filename, normalized.data)

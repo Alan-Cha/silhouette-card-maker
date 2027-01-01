@@ -1,36 +1,29 @@
 from __future__ import annotations
 
-from enum import Enum
-from typing import Protocol, Optional
+from abc import abstractmethod
+
+from pathlib import Path
+from typing import Protocol
 
 from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.Deck import Deck
-from plugins.abstraction_base.application.DeckFormatPort import DeckFormatLike
-from plugins.abstraction_base.infrastructure.ImageRepositoryInterface import ImageRepositoryLike
+
 
 class GamePluginLike(Protocol[C]):
+    """Inbound deck-processing lifecycle. Invalid documents and storage failures propagate."""
 
-    format: DeckFormatLike[C]
-    image_repository: ImageRepositoryLike[C]
-    has_inline_formats: bool
-    inline_deck_formats: Optional[list[Enum]]
-    is_inline_format: bool
-    has_double_sided_cards: bool
-
-    def __init__(self, has_inline_support: bool, has_double_sided_cards: bool):
+    @abstractmethod
+    async def prepare_deck(self, decklist: str | Path) -> Deck[C]:
         ...
 
-    def parse_deck(self, decklist: str) -> Deck[C]:
+    @abstractmethod
+    async def parse_deck(self, decklist: str | Path) -> Deck[C]:
         ...
 
-    def deduplicate_deck(self, deck: Deck[C]) -> Deck[C]:
+    @abstractmethod
+    async def save_deck(self, deck: Deck[C]) -> None:
         ...
 
-    def get_card_images_for_deck(self, deck: Deck[C]) -> Deck[C]:
-        ...
-
-    def save_deck(self, deck: Deck[C]) -> None:
-        ...
-
-    def run(self, decklist: str) -> None:
+    @abstractmethod
+    async def run(self, decklist: str | Path) -> None:
         ...

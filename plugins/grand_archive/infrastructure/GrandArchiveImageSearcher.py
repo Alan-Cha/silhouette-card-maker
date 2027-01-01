@@ -1,32 +1,28 @@
 from __future__ import annotations
 
-from typing import Optional
 from re import sub
 
 from plugins.abstraction_base.domain.Card import C
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
+from plugins.abstraction_base.domain.CardFace import CardFace
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 
 from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 GRAND_ARCHIVE_CARD_URL_TEMPLATE = 'https://api.gatcg.com/cards/{NAME}'
 GRAND_ARCHIVE_CARD_ART_URL_TEMPLATE = 'https://api.gatcg.com/{CARD_ART_SUFFIX}'
 
-class GrandArchiveImageSearcher(ImageSearcherLike[C]):
-    async def find_image(self, card: C, face) -> Optional[CardImage]:
+class GrandArchiveImageSearcher(ImageSearcher[C]):
+    async def find_image_data(self, card: C, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         print(card.name)
         sanitized = sub(r'[^A-Za-z0-9 \-]+', '', card.name)
         slugified = sub(r'\s+', '-', sanitized).lower()
         name_response = await perform_web_request(GRAND_ARCHIVE_CARD_URL_TEMPLATE.format(NAME=slugified))
 
-        card_art_suffix = name_response.json().get('editions', [{}])[0].get('image', None)
-        card_art_suffix = card_art_suffix[1:] if card_art_suffix[0] == '/' else card_art_suffix
+        editions = name_response.json().get('editions') or [] if name_response is not None else []
+        card_art_suffix = editions[0].get('image') if editions else None
+        if card_art_suffix:
+            card_art_suffix = card_art_suffix.lstrip('/')
     
         if card_art_suffix != None:
-            card_image = await perform_web_request(GRAND_ARCHIVE_CARD_ART_URL_TEMPLATE.format(CARD_ART_SUFFIX=card_art_suffix))
-
-            return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                            content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                            data = card_image.content)
+            return await self.download_image_data(GRAND_ARCHIVE_CARD_ART_URL_TEMPLATE.format(CARD_ART_SUFFIX=card_art_suffix))

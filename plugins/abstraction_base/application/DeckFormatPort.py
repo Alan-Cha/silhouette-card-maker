@@ -1,19 +1,16 @@
 from __future__ import annotations
 
-from typing import Protocol
+from abc import abstractmethod
 
+from typing import ClassVar, Protocol
 from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.Deck import Deck
 
+
 class DeckFormatLike(Protocol[C]):
+    """Parse text into a deck. Malformed documents raise; invalid entries may be skipped."""
 
-    deck_splitter_delimiter: str
-
-    def is_card_line_of_format(self, card_line: any) -> bool:
-        ...
-
-    def extract_card_data_from_card_line(self, card_line: any, index: int) -> C:
-        ...
-
-    def parse_decklist(self, decklist: str) -> Deck[C]:
+    accepts_inline: ClassVar[bool]
+    @abstractmethod
+    async def parse_decklist(self, decklist: str) -> Deck[C]:
         ...

@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
-from plugins.abstraction_base.domain.Card import CardLike
-from plugins.abstraction_base.domain.CardImage import CardImage
+from plugins.abstraction_base.domain.Card import Card
 
 @dataclass
-class RiftboundCard(CardLike):
-    id: str
-    name: str
-    quantity: int
-    placements: list[int]
-    front_image: Optional[CardImage]
-    back_image: Optional[CardImage]
-    card_number: str
+class RiftboundCard(Card):
+    card_number: str | None
+
+    def resolve_number(self, number: str | None) -> None:
+        self.card_number = number
+        if number is not None:
+            self.id = number

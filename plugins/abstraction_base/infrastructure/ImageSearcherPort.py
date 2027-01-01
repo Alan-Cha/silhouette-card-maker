@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-from typing import Protocol, Optional
+from abc import abstractmethod
 
-from plugins.abstraction_base.domain.Card import C
+from typing import Protocol, TypeVar
+
+from plugins.abstraction_base.domain.Card import Card
 from plugins.abstraction_base.domain.CardFace import CardFace
-from plugins.abstraction_base.domain.CardImage import CardImage
 
-class ImageSearcherLike(Protocol[C]):
-	
-	async def find_image(self, card: C, face: CardFace = CardFace.FRONT) -> Optional[CardImage]:
-		...
+
+C_contra = TypeVar("C_contra", bound=Card, contravariant=True)
+
+
+class ImageSearcherLike(Protocol[C_contra]):
+    """Return native artwork bytes or None when unavailable. Provider transport policies apply."""
+
+    @abstractmethod
+    async def find_image_data(self, card: C_contra, face: CardFace = CardFace.FRONT) -> bytes | None:
+        ...

@@ -1,24 +1,18 @@
-from sys import path
 from pathlib import Path
-from click import command, argument, Choice
-from asyncio import run
+from sys import path
 
-# Add plugin directory to path to allow imports when run as a script
+# Preserve direct script execution as well as module imports.
 path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
-from plugins.elestrals.application.ElestralsPlugin import ElestralsDeckFormats, ElestralsPlugin
+from plugins.abstraction_base.infrastructure.CommandLineAdapter import create_fetch_command, run_cli
+from plugins.elestrals.bootstrap import ElestralsPlugin
 
-@command()
-@argument('deck_path')
-@argument('format', type=Choice([t.value for t in ElestralsDeckFormats], case_sensitive=False))
-def cli(deck_path: str, format: ElestralsDeckFormats):
-    if not Path(deck_path).exists():
-        print(f'{deck_path} is not a valid file.')
-        return
-    
-    plugin = ElestralsPlugin(ElestralsDeckFormats(format))
-    
-    run(plugin.run(deck_path))
+cli = create_fetch_command(ElestralsPlugin)
+
+
+def main():
+    run_cli(cli)
+
 
 if __name__ == '__main__':
-    cli()
+    main()

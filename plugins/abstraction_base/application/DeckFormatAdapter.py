@@ -1,30 +1,30 @@
 from __future__ import annotations
 
+from abc import abstractmethod
+from collections.abc import Iterable
+from typing import Any
+
 from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.Deck import Deck
+from plugins.abstraction_base.application.DeckEntryParser import parse_entries
 from plugins.abstraction_base.application.DeckFormatPort import DeckFormatLike
 
+
 class DeckFormat(DeckFormatLike[C]):
+    accepts_inline = False
+    default_decklist_delimiter = '\n'
 
-    def __init__(self, decklist_delimiter: str = '\n'):
-        self.deck_splitter_delimiter = decklist_delimiter
+    def __init__(self, decklist_delimiter: str | None = None):
+        self.deck_splitter_delimiter = (self.default_decklist_delimiter
+                                        if decklist_delimiter is None else decklist_delimiter)
 
-    async def is_card_line_of_format(self, card_line: str):
-        pass
+    def iter_card_entries(self, decklist: str) -> Iterable[Any]:
+        return decklist.strip().split(self.deck_splitter_delimiter)
 
-    async def extract_card_data_from_card_line(self, card_line: str, index: int):
-        pass
+    @abstractmethod
+    async def parse_entry(self, entry: Any, index: int) -> C | None:
+        """Return one card, or None to skip the entry."""
+        raise NotImplementedError
 
-    async def parse_decklist(self, decklist: str):
-
-        cards_of_deck: list[C] = []
-
-        card_index = 0
-        for line in decklist.strip().split(self.deck_splitter_delimiter):
-            is_card_line = await self.is_card_line_of_format(line)
-            if is_card_line:
-                card_index += 1
-                card_data = await self.extract_card_data_from_card_line(line, card_index)
-                cards_of_deck.append(card_data)
-
-        return Deck(cards=cards_of_deck)
+    async def parse_decklist(self, decklist: str) -> Deck[C]:
+        return await parse_entries(self.iter_card_entries(decklist), self.parse_entry)

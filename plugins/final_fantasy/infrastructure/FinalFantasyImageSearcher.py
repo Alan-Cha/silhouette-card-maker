@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from typing import Optional, Mapping, Any
-from re import sub
-from unicodedata import normalize
+from typing import Mapping, Any
 
 from plugins.final_fantasy.domain.FinalFantasyCard import FinalFantasyCard
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
+from plugins.abstraction_base.domain.CardFace import CardFace
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, WebRequestType, PayloadType
+from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 FINAL_FANTASY_API_URL = 'https://fftcg.square-enix-games.com/na/get-cards'
 
-class FinalFantasyImageSearcher(ImageSearcherLike[FinalFantasyCard]):
-    async def find_image(self, card: FinalFantasyCard, face) -> Optional[CardImage]:
+class FinalFantasyImageSearcher(ImageSearcher[FinalFantasyCard]):
+    async def find_image_data(self, card: FinalFantasyCard, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         print(card.name)
         payload = {
@@ -37,8 +34,8 @@ class FinalFantasyImageSearcher(ImageSearcherLike[FinalFantasyCard]):
         }
 
         request_response = await perform_web_request(FINAL_FANTASY_API_URL,
-                                                    request_type = WebRequestType.POST,
-                                                    request_payload_type = PayloadType.JSON, request_payload = payload)
+                                                    method="POST",
+                                                    json=payload)
         
         if request_response != None:
             json_response = request_response.json()
@@ -47,8 +44,4 @@ class FinalFantasyImageSearcher(ImageSearcherLike[FinalFantasyCard]):
             image_url = None if not cards_from_response else cards_from_response[0].get('images').get('full')[0]
 
             if image_url != None:
-                card_image = await perform_web_request(image_url)
-
-                return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                                content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                                data = card_image.content)
+                return await self.download_image_data(image_url)

@@ -1,20 +1,19 @@
 from __future__ import annotations
 
-from typing import Optional, Mapping, Any
+from typing import Mapping, Any
 from urllib.parse import quote_plus
 
 from plugins.abstraction_base.domain.Card import Card
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
+from plugins.abstraction_base.domain.CardFace import CardFace
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 
 from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 WARLORD_CCG_DB_API_URL_TEMPLATE = 'https://warlordccgdb.com/api/cards?search={CARD_NAME}&page=1&pageSize=25&sortBy=name&sortDir=asc'
 WARLORD_CCG_DB_IMAGE_URL_TEMPLATE = 'https://warlordccgdb.com/api/images/{IMAGE_PATH}'
 
-class WarlordCCGDBImageSearcher(ImageSearcherLike[Card]):
-    async def find_image(self, card: Card, face) -> Optional[CardImage]:
+class WarlordCCGDBImageSearcher(ImageSearcher[Card]):
+    async def find_image_data(self, card: Card, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         print(card.id)
 
@@ -28,8 +27,4 @@ class WarlordCCGDBImageSearcher(ImageSearcherLike[Card]):
             image_url = None if not cards_from_response else WARLORD_CCG_DB_IMAGE_URL_TEMPLATE.format(IMAGE_PATH=cards_from_response[0].get('imagePath'))
 
             if image_url != None:
-                card_image = await perform_web_request(image_url)
-
-                return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                                content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                                data = card_image.content)
+                return await self.download_image_data(image_url)

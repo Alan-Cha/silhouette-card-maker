@@ -1,34 +1,32 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Optional, Mapping, Any, Tuple
+from typing import Optional
 from re import sub
-from unicodedata import normalize
 
-from plugins.abstraction_base.domain.Card import C
+from plugins.abstraction_base.domain.Card import Card
+from plugins.cyberpunk.domain.CardPrinting import CardPrinting
 
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
+from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, memoized_lookup
 
 CYBERPUNK_API_URL_TEMPLATE = 'https://api.netdeck.gg/api/cards/cyberpunk?q=n:\"{CARD_NAME}\"&limit=60&offset=0'
 
-@dataclass
-class CardPrinting:
-    printing_id: str
-    slug: str
+from plugins.cyberpunk.application.PrintingResolverPort import PrintingResolverLike
 
-class CyberpunkPrintingSearcher():
-    async def find_printing(self, card: C, print_number: str) -> Optional[CardPrinting]:
+
+class CyberpunkPrintingSearcher(PrintingResolverLike):
+    async def find_printing(self, card: Card, print_number: str) -> Optional[CardPrinting]:
 
 		# Replace whitespace with + (ex. 'V - Streetkid', 'Royce - Psycho on the Edge', 'T-Bug - Amateur Philosopher')
         slugified = sub(r'\s+', '+', card.name)
         
-        request_response = await perform_web_request(CYBERPUNK_API_URL_TEMPLATE.format(CARD_NAME=slugified))
-        
-        if request_response != None:
-            json_response = request_response.json()
-            cards_from_response: Mapping[str, Any] = json_response.get('items') if len(json_response.get('items')) > 0 else []
+        url = CYBERPUNK_API_URL_TEMPLATE.format(CARD_NAME=slugified)
 
-            for card_of_response in cards_from_response:
-                response_print_number = card_of_response.get('print_number').upper()
-                if print_number[-(len(response_print_number)):] == response_print_number:
-                    return CardPrinting(printing_id=card_of_response.get('printing_id'), slug=card_of_response.get('slug'))
+        async def lookup():
+            response = await perform_web_request(url)
+            return (response.json().get('items') or []) if response is not None else None
+
+        cards = await memoized_lookup(('cyberpunk-printings', url), lookup)
+        for entry in cards or []:
+            number = (entry.get('print_number') or '').upper()
+            if number and print_number.endswith(number):
+                return CardPrinting(printing_id=entry.get('printing_id'), slug=entry.get('slug'))

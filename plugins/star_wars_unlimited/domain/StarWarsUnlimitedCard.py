@@ -1,17 +1,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, TypeVar
 
-from plugins.abstraction_base.domain.Card import CardLike
-from plugins.abstraction_base.domain.CardImage import CardImage
+from plugins.abstraction_base.domain.Card import Card
+
+T = TypeVar("T", bound="StarWarsUnlimitedCard")
+
 
 @dataclass
-class StarWarsUnlimitedCard(CardLike):
-    id: str
-    name: str
+class StarWarsUnlimitedCard(Card):
     title: Optional[str]
-    quantity: int
-    placements: list[int]
-    front_image: Optional[CardImage]
-    back_image: Optional[CardImage]
+
+
+    @classmethod
+    def from_card_data(cls: type[T], name: str, title: str | None, quantity: int | str, index: int) -> T:
+        return cls.from_entry(id=get_id_for_scm(name, title), name=name, title=title,
+                              quantity=quantity, index=index)
+
+
+def get_id_for_scm(name: str, title: str | None) -> str:
+    return name if title == '' else f'{name}, {title}'

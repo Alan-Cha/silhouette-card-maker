@@ -1,21 +1,19 @@
 from __future__ import annotations
 
-from typing import Optional, Mapping, Any
+from typing import Mapping, Any
 from re import sub
-from unicodedata import normalize
 
 from plugins.lorcana.domain.LorcanaCard import LorcanaCard
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
+from plugins.abstraction_base.domain.CardFace import CardFace
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 
 from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 LORCAST_API_URL_TEMPLATE = 'https://api.lorcast.com/v0/cards/search?q={CARD_NAME}{ENCHANTED}'
 
-class LorcastImageSearcher(ImageSearcherLike[LorcanaCard]):
+class LorcastImageSearcher(ImageSearcher[LorcanaCard]):
 
-    async def find_image(self, card: LorcanaCard, face) -> Optional[CardImage]:
+    async def find_image_data(self, card: LorcanaCard, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         print(card.name)
         slugified = sub(r'[^\w]', '+', card.name)
@@ -39,8 +37,4 @@ class LorcastImageSearcher(ImageSearcherLike[LorcanaCard]):
                 image_url = image_uris.get('small')
 
             if image_url != None:
-                card_image = await perform_web_request(image_url)
-
-                return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                                content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                                data = card_image.content)
+                return await self.download_image_data(image_url)

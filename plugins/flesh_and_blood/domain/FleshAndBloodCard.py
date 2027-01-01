@@ -1,18 +1,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import TypeVar
+from plugins.abstraction_base.domain.CardIdentity import card_id
 
-from plugins.abstraction_base.domain.Card import CardLike
-from plugins.abstraction_base.domain.CardImage import CardImage
+from plugins.abstraction_base.domain.Card import Card
 from plugins.flesh_and_blood.domain.Pitch import Pitch
 
+T = TypeVar("T", bound="FleshAndBloodCard")
+
+
 @dataclass
-class FleshAndBloodCard(CardLike):
-    id: str
-    name: str
-    quantity: int
-    placements: list[int]
-    front_image: Optional[CardImage]
-    back_image: Optional[CardImage]
+class FleshAndBloodCard(Card):
     pitch: Pitch
+
+    @classmethod
+    def from_card_data(cls: type[T], name: str, quantity: int | str, index: int, pitch: Pitch) -> T:
+        return cls.from_entry(id=get_card_id(name, pitch),
+                              name=name, quantity=quantity, index=index, pitch=pitch)
+
+
+def get_card_id(name: str, pitch: Pitch) -> str:
+    return card_id(name, 'flesh_and_blood', name, pitch.value)

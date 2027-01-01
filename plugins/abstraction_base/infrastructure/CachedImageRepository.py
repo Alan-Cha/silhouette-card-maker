@@ -1,45 +1,39 @@
 from pathlib import Path
 
-from plugins.abstraction_base.domain.Card import Card, card_placed_by_quantity
+from plugins.abstraction_base.domain.Card import C
 from plugins.abstraction_base.domain.CardFace import CardFace
-from plugins.abstraction_base.infrastructure.ImageRepositoryInterface import ImageRepositoryLike
+from plugins.abstraction_base.domain.CardImage import CardImage
+from plugins.abstraction_base.application.ImageRepositoryPort import ImageRepositoryLike
 from plugins.abstraction_base.infrastructure.ImageCachePort import ImageCacheLike
 from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
-from plugins.abstraction_base.infrastructure.EnsurePath import EnsurePath
+from plugins.abstraction_base.infrastructure.ImageManipulation import normalize_card_image
+from plugins.abstraction_base.infrastructure.CardImageExporter import export_card_images
 
-class CachedImageRepository(ImageRepositoryLike[Card]):
-	def __init__(self, cache: ImageCacheLike, searcher: ImageSearcherLike[Card]) -> None:
-		self._cache = cache
-		self._searcher = searcher
 
-	async def get_image(self, card, face = CardFace.FRONT):
-		cached = await self._cache.get_cached_image(card.id, face)
-		if cached is not None:
-			return cached
+class CachedImageRepository(ImageRepositoryLike[C]):
+    def __init__(self, cache: ImageCacheLike, searcher: ImageSearcherLike[C],
+                 output_path: str | Path = 'game'):
+        self._cache = cache
+        self._searcher = searcher
+        self.output_path = Path(output_path)
 
-		found = await self._searcher.find_image(card, face)
-		if found is None:
-			return None
+    def get_cache_identity(self, card: C, face: CardFace) -> tuple[str | int, CardFace] | None:
+        """Separate artwork identity from the physical card output identity."""
+        return card.id, face
 
-		await self._cache.save_cached_image(found, face)
-		return found
+    async def get_image(self, card: C, face: CardFace = CardFace.FRONT) -> CardImage | None:
+        identity = self.get_cache_identity(card, face)
+        if identity is None:
+            return None
+        cache_id, cache_face = identity
+        image = await self._cache.get_cached_image(cache_id, cache_face)
+        if image is None:
+            found = await self._searcher.find_image_data(card, face)
+            if found is None or found == b'':
+                return None
+            image = await normalize_card_image(cache_id, found)
+            await self._cache.save_cached_image(cache_id, image, cache_face)
+        return await normalize_card_image(card.id, image)
 
-	def save_image(self, card):
-		image_path = Path('game')
-		front_path = image_path / 'front'
-		back_path = image_path / 'double_sided'
-
-		EnsurePath(front_path)
-		EnsurePath(back_path)
-		
-		for index in range(card.quantity):
-
-			if card.front_image != None:
-				index_path = f'{card_placed_by_quantity(card, index+1)}_{index}_{card.front_image.filename}'
-				with open(front_path / index_path, 'wb') as image_file:
-					image_file.write(card.front_image.data)
-
-			if card.back_image != None:
-				index_path = f'{card_placed_by_quantity(card, index+1)}_{index}_{card.back_image.filename}'
-				with open(back_path / index_path, 'wb') as image_file:
-					image_file.write(card.back_image.data)
+    async def save_image(self, card: C) -> None:
+        await export_card_images(card, Path(self.output_path))

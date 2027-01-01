@@ -17,7 +17,7 @@ Put your decklist into a text file in [game/decklist](../game/decklist/). In thi
 Run the script.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/deck.txt mtga
+python plugins/mtg/application/fetch.py game/decklist/deck.txt mtga
 ```
 
 Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy).
@@ -60,61 +60,61 @@ Options:
 Use a Moxfield decklist named `my_decklist.txt`.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/my_decklist.txt moxfield
+python plugins/mtg/application/fetch.py game/decklist/my_decklist.txt moxfield
 ```
 
 Use a Moxfield decklist named `my_decklist.txt` and ignore all the provided sets and collector numbers. Instead, get the latest normal versions of these cards (not showcase or full/borderless/extended art).
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/my_decklist.txt moxfield -i
+python plugins/mtg/application/fetch.py game/decklist/my_decklist.txt moxfield -i
 ```
 
 Use a Moxfield decklist named `my_decklist.txt` and ignore all the provided sets and collector numbers. Instead, get the latest full, borderless, or extended art for all cards when possible.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/my_decklist.txt moxfield -i --prefer_extra_art
+python plugins/mtg/application/fetch.py game/decklist/my_decklist.txt moxfield -i --prefer_extra_art
 ```
 
 Use an MTG Online decklist named `old_school.txt` and ignore all the provided sets and collector numbers. Instead, get the latest oldest normal versions of these cards (not showcase or full/borderless/extended art).
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/old_school.txt mtgo -i --prefer_older_sets
+python plugins/mtg/application/fetch.py game/decklist/old_school.txt mtgo -i --prefer_older_sets
 ```
 
 Use a Deckstats decklist named `eldraine_commander.txt`. Use the set and collector numbers when provided. If not, get art from the Eldraine (`ELD`) and Wilds of Eldraine (`WOE`) expansions when possible.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/eldraine_commander.txt deckstats -s eld -s woe
+python plugins/mtg/application/fetch.py game/decklist/eldraine_commander.txt deckstats -s eld -s woe
 ```
 
 Use an MTG Arena decklist named `deck.txt` and fetch Japanese card images where available, falling back to English otherwise.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/deck.txt mtga --prefer_lang jp
+python plugins/mtg/application/fetch.py game/decklist/deck.txt mtga --prefer_lang jp
 ```
 
 Use an MTG Arena decklist named `deck.txt` and try Japanese first, then German, then English.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/deck.txt mtga --prefer_lang jp --prefer_lang de
+python plugins/mtg/application/fetch.py game/decklist/deck.txt mtga --prefer_lang jp --prefer_lang de
 ```
 
 Use a Deckstats decklist named `eldraine_commander.txt` and prefer Eldraine first, then Wilds of Eldraine.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/eldraine_commander.txt deckstats -s eld -s woe
+python plugins/mtg/application/fetch.py game/decklist/eldraine_commander.txt deckstats -s eld -s woe
 ```
 
 Use an MTG Arena decklist named `deck.txt` and prefer Universe Beyond printings where available (e.g. Lord of the Rings, Warhammer 40K crossover cards).
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/deck.txt mtga --prefer_ub
+python plugins/mtg/application/fetch.py game/decklist/deck.txt mtga --prefer_ub
 ```
 
 Use an MTG Arena decklist named `deck.txt` and exclude Universe Beyond printings, always fetching standard Magic printings instead.
 
 ```sh
-python plugins/mtg/fetch.py game/decklist/deck.txt mtga --ignore_ub
+python plugins/mtg/application/fetch.py game/decklist/deck.txt mtga --ignore_ub
 ```
 
 ## Formats
@@ -338,5 +338,5 @@ Supported sites and URL formats:
 Example:
 
 ```sh
-python plugins/mtg/fetch.py https://www.moxfield.com/decks/example-deck-id url
+python plugins/mtg/application/fetch.py https://www.moxfield.com/decks/example-deck-id url
 ```

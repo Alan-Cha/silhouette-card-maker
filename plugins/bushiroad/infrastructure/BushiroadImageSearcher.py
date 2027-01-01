@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-from typing import Optional
 
 from plugins.bushiroad.domain.BushiroadCard import BushiroadCard
 from plugins.abstraction_base.domain.CardFace import CardFace
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
 from plugins.bushiroad.domain.BushiroadGame import BushiroadGameTitle
 
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 BUSHIROAD_GAME_IMAGE_URL_MAPPING = {
     BushiroadGameTitle.CARDFIGHT_VANGUARD: 'https://en.cf-vanguard.com/wordpress/wp-content/images/cardlist/{CARD_IMAGE}',
@@ -20,9 +16,9 @@ BUSHIROAD_GAME_IMAGE_URL_MAPPING = {
     BushiroadGameTitle.PALWORLD: 'https://en.palworld-official-cardgame.com/wordpress/wp-content/images/cardlist/{CARD_IMAGE}'
 }
 
-class BushiroadImageSearcher(ImageSearcherLike[BushiroadCard]):
+class BushiroadImageSearcher(ImageSearcher[BushiroadCard]):
 
-    async def find_image(self, card: BushiroadCard, face: CardFace) -> Optional[CardImage]:
+    async def find_image_data(self, card: BushiroadCard, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         image_url_template = BUSHIROAD_GAME_IMAGE_URL_MAPPING.get(card.bushiroad_game)
 
@@ -36,9 +32,4 @@ class BushiroadImageSearcher(ImageSearcherLike[BushiroadCard]):
             case CardFace.BACK:
                 image_url = image_url_template.format(CARD_IMAGE=card.back_image_url) if card.back_image_url else None
 
-        card_image = await perform_web_request(image_url) if image_url else None
-
-        if card_image != None:
-            return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                            content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                            data = card_image.content)
+        return await self.download_image_data(image_url)

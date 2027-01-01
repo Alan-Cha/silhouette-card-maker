@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from typing import Optional
 
 from plugins.pokemon.domain.PokemonCard import PokemonCard
-from plugins.abstraction_base.domain.CardImage import CardImage
-from plugins.abstraction_base.infrastructure.ImageCachePort import DEFAULT_IMAGE_CACHE_PATH, DEFAULT_IMAGE_CONTENT_TYPE
-from plugins.abstraction_base.infrastructure.ImageSearcherPort import ImageSearcherLike
-from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request, PayloadType
+from plugins.abstraction_base.domain.CardFace import CardFace
+from plugins.abstraction_base.infrastructure.ImageSearcherAdapter import ImageSearcher
+from plugins.abstraction_base.infrastructure.WebRequest import perform_web_request
 
 LIMITLESS_TCG_URL_TEMPLATE = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/{SET_ID}/{SET_ID}_{CARD_NUMBER}_R_EN_LG.png'
 
@@ -51,11 +49,12 @@ POKEMONTCG_QUERY_TEMPLATE = 'name:"{CARD_NAME}" number:{CARD_NUMBER}'
 _failed_tcg_sets = set()
 _failed_pocket_sets = set()
 
-class PokemonImageSearcher(ImageSearcherLike[PokemonCard]):
-    async def find_image(self, card: PokemonCard, face) -> Optional[CardImage]:
+class PokemonImageSearcher(ImageSearcher[PokemonCard]):
+    async def find_image_data(self, card: PokemonCard, face: CardFace = CardFace.FRONT) -> bytes | None:
 
         print(card.id)
 
+        card_image = None
         if card.set not in _failed_tcg_sets:
             url = LIMITLESS_TCG_URL_TEMPLATE.format(SET_ID=card.set, CARD_NUMBER=str(card.card_number).zfill(3))
             card_image = await perform_web_request(url)
@@ -76,8 +75,8 @@ class PokemonImageSearcher(ImageSearcherLike[PokemonCard]):
         if card_image is None:
             query = POKEMONTCG_QUERY_TEMPLATE.format(CARD_NAME=card.name, CARD_NUMBER=card.card_number)
             payload = {'q': query}
-            request_response = await perform_web_request(request_url=POKEMONTCG_API_URL, request_payload_type=PayloadType.PARAMS, request_payload=payload)
-            cards = request_response.json().get('data', [])
+            request_response = await perform_web_request(request_url=POKEMONTCG_API_URL, params=payload)
+            cards = request_response.json().get('data', []) if request_response is not None else []
 
             if cards:
                 image_url = cards[0].get('images', {}).get('large')
@@ -85,6 +84,4 @@ class PokemonImageSearcher(ImageSearcherLike[PokemonCard]):
 
         if card_image != None:
 
-            return CardImage(filename = DEFAULT_IMAGE_CACHE_PATH.format(CARD_ID=card.id),
-                             content_type = DEFAULT_IMAGE_CONTENT_TYPE,
-                             data = card_image.content)
+            return await self.image_data_from_response(card_image)
