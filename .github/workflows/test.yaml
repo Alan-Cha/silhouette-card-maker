@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  # Unit tests need no network, so they run on every supported Python version
+  unit:
     runs-on: ubuntu-latest
 
     strategy:
@@ -29,6 +30,122 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
 
-      - name: Run tests
+      - name: Run unit tests
         run: |
-          pytest -v
+          pytest -v -m "not integration" --junitxml=results-unit-${{ matrix.python-version }}.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-unit-${{ matrix.python-version }}
+          path: results-unit-${{ matrix.python-version }}.xml
+
+  # Integration tests call live card databases. Their results do not depend on
+  # the Python version, so they run once, on the newest version, to finish
+  # sooner and to send each database a quarter of the requests.
+  integration:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run integration tests
+        run: |
+          pytest -v -m integration --junitxml=results-integration.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-integration
+          path: results-integration.xml
+
+  # Summarizes the results by plugin on the run page, and keeps one open issue
+  # while tests fail: it opens the issue, adds a comment for each later failing
+  # run, and closes it when all tests pass again. Plugin tests use live card
+  # databases, so expect failures whenever a database changes.
+  report:
+    needs: [unit, integration]
+    if: always()
+    runs-on: ubuntu-latest
+
+    permissions:
+      issues: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_LABEL: weekly-tests
+      ISSUE_TITLE: Weekly tests are failing
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download test results
+        uses: actions/download-artifact@v8
+        with:
+          path: results
+          pattern: results-*
+          merge-multiple: true
+
+      - name: Summarize results by plugin
+        id: summary
+        run: |
+          if ls results/*.xml > /dev/null 2>&1; then
+            set +e
+            python .github/scripts/summarize_tests.py results/*.xml > summary.md
+            status=$?
+            set -e
+          else
+            echo "**No test results were found.** The tests could not run; see the run logs." > summary.md
+            status=1
+          fi
+
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [[ $status -eq 0 ]]; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the failure issue
+        if: steps.summary.outputs.failed == 'true'
+        run: |
+          gh label create "$ISSUE_LABEL" --color d73a4a --description "Failures in the weekly test run" --force
+
+          {
+            echo "[Weekly test run]($RUN_URL) on $(date -u +%Y-%m-%d) failed."
+            echo
+            cat summary.md
+          } > body.md
+
+          issue=$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number')
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body-file body.md
+          else
+            gh issue create --title "$ISSUE_TITLE" --label "$ISSUE_LABEL" \
+              --assignee "${{ github.repository_owner }}" --body-file body.md
+          fi
+
+      - name: Close the failure issue
+        if: steps.summary.outputs.failed == 'false'
+        run: |
+          issue=$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number')
+          if [[ -n "$issue" ]]; then
+            gh issue close "$issue" --comment "All tests passed in the [weekly test run]($RUN_URL) on $(date -u +%Y-%m-%d)."
+          fi
