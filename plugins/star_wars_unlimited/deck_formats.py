@@ -1,8 +1,9 @@
-from re import compile
 from enum import Enum
+from json import dumps, loads
+from re import compile
 from typing import Callable, Tuple
-from json import loads, dumps
-from .swudb import fetch_name_and_title
+
+from plugins.star_wars_unlimited.swudb import fetch_name_and_title
 
 card_data_tuple = Tuple[str, str, str, int] # Name, Title, Card Number, Quantity
 
@@ -40,11 +41,14 @@ def parse_swudb_json(deck_text: str, handle_card: Callable) -> None:
 
     data = loads(deck_text)
 
-    # Get cards from leader, base, deck, and sideboard
+    # Get cards from leader, second leader (Twin Suns decks), base, deck, and sideboard
     cards = []
     leader = data.get("leader")
     if leader is not None:
         cards.append(leader)
+    second_leader = data.get("secondleader")
+    if second_leader is not None:
+        cards.append(second_leader)
     base = data.get("base")
     if base is not None:
         cards.append(base)

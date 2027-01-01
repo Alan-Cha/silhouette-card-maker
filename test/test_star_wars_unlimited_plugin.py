@@ -2,19 +2,28 @@
 Tests for the Star Wars Unlimited plugin.
 Tests deck format parsing and image fetching from SWUDB.
 """
+import json
 import os
 import shutil
 import tempfile
+from unittest.mock import MagicMock, patch
+
 import pytest
 
-from plugins.star_wars_unlimited.deck_formats import DeckFormat, parse_deck, parse_melee, parse_picklist, parse_swudb_json
-from plugins.star_wars_unlimited.swudb import (
-    request_swudb,
-    get_handle_card,
-    fetch_name_and_title,
-    SWUDB_CARD_NUMBER_URL_TEMPLATE,
+from plugins.star_wars_unlimited.deck_formats import (
+    DeckFormat,
+    parse_deck,
+    parse_melee,
+    parse_picklist,
+    parse_swudb_json,
 )
-
+from plugins.star_wars_unlimited.swudb import (
+    SWUDB_CARD_NUMBER_URL_TEMPLATE,
+    fetch_card,
+    fetch_name_and_title,
+    get_handle_card,
+    request_swudb,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 
@@ -130,6 +139,76 @@ class TestSwudbJsonFormat:
 
         # Should parse leader, base, and deck cards
         assert len(parsed_cards) >= 4
+
+    @pytest.mark.parametrize("second_leader,expected", [
+        ({"id": "JTL_002", "count": 1}, ["JTL_005", "JTL_002", "JTL_027"]),
+        (None, ["JTL_005", "JTL_027"]),  # Decks with one leader
+    ])
+    @patch("plugins.star_wars_unlimited.deck_formats.fetch_name_and_title")
+    def test_parse_swudb_json_second_leader(self, mock_fetch, second_leader, expected):
+        """Test parsing the second leader of a Twin Suns deck."""
+        mock_fetch.side_effect = lambda card_id: (card_id, "")
+        deck_text = json.dumps({
+            "leader": {"id": "JTL_005", "count": 1},
+            "secondleader": second_leader,
+            "base": {"id": "JTL_027", "count": 1},
+            "deck": [],
+            "sideboard": [],
+        })
+
+        handle_card = MagicMock()
+        parse_swudb_json(deck_text, handle_card)
+
+        assert [call.args[1] for call in handle_card.call_args_list] == expected
+
+    @patch("plugins.star_wars_unlimited.swudb.request_swudb")
+    def test_set_code_with_digits(self, mock_request):
+        """Test parsing a card ID with digits in the set code."""
+        mock_request.return_value.json.return_value = {"Name": "Rex", "Subtitle": "No Other Option", "Type": "Leader"}
+
+        assert fetch_name_and_title("TS26_06") == ("Rex", "No Other Option")
+        mock_request.assert_called_once_with("https://api.swu-db.com/cards/ts26/6?format=json")
+
+    @pytest.mark.parametrize("card_id,name,subtitle,expected", [
+        ("TS26_44", "Arena Reek", None, "Lumbering Beast"),
+        ("HMW_135", "Arena Reek", "Fixture of Ceremony", "Fixture of Ceremony"),
+        ("TS26_45", "Champion", None, ""),
+    ])
+    @patch("plugins.star_wars_unlimited.swudb.request_swudb")
+    def test_missing_title(self, mock_request, card_id, name, subtitle, expected):
+        """Test adding the title that swu-db does not have for TS26_44."""
+        mock_request.return_value.json.return_value = {"Name": name, "Subtitle": subtitle, "Type": "Unit"}
+
+        assert fetch_name_and_title(card_id) == (name, expected)
+
+
+# --- Unit Tests for Card Search ---
+
+class TestCardSearch:
+    """Test choosing a card from the search results."""
+
+    @pytest.mark.parametrize("name,title,expected", [
+        ("Champion", "", "TS26/45.png"),
+        ("The Darksaber", "", "SHD/126.png"),
+        ("Maz Kanata", "Pirate Queen", "SHD/096.png"),
+        ("Maz Kanata", "", "HMW/002.png"),  # No exact title
+        ("champion", "", "HMW/163.png"),  # No exact name
+    ])
+    @patch("plugins.star_wars_unlimited.swudb.request_swudb")
+    def test_exact_match_first(self, mock_request, name, title, expected):
+        """Test that an exact match is chosen over cards with longer names or titles."""
+        mock_request.return_value.json.return_value = {"printings": [
+            {"cardName": "Champions of Endor", "cardTitle": None, "frontImagePath": "/cards/HMW/163.png"},
+            {"cardName": "Champion", "cardTitle": None, "frontImagePath": "/cards/TS26/45.png"},
+            {"cardName": "The Darksaber", "cardTitle": "Icon of Leadership", "frontImagePath": "/cards/ASH/135.png"},
+            {"cardName": "The Darksaber", "cardTitle": None, "frontImagePath": "/cards/SHD/126.png"},
+            {"cardName": "Maz Kanata", "cardTitle": "Eclectic Pirate Queen", "frontImagePath": "/cards/HMW/002.png"},
+            {"cardName": "Maz Kanata", "cardTitle": "Pirate Queen", "frontImagePath": "/cards/SHD/096.png"},
+        ]}
+
+        fetch_card(1, 0, name, title, "", "")  # Quantity 0 saves no files
+
+        mock_request.assert_called_with(f"https://swudb.com/images/cards/{expected}")
 
 
 # --- Integration Tests for Data Corrections ---
