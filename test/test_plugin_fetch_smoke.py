@@ -5,13 +5,13 @@ These tests verify that all plugin fetch scripts can be imported and invoked
 without import errors. They use empty or minimal decklists to avoid requiring
 network access.
 """
-import os
 import glob
 import importlib
+import os
 import tempfile
+
 import pytest
 from click.testing import CliRunner
-
 
 # List of all plugins with their fetch modules and supported formats
 PLUGINS = [
@@ -32,7 +32,7 @@ PLUGINS = [
     ('mtg', 'plugins.mtg.fetch', ['moxfield', 'archidekt', 'text']),
     ('netrunner', 'plugins.netrunner.fetch', ['netrunnerdb']),
     ('one_piece', 'plugins.one_piece.fetch', ['one_piece']),
-    ('pokemon', 'plugins.pokemon.fetch', ['limitless']),
+    ('pokemon', 'plugins.pokemon.fetch', ['limitless', 'pokemoncardio_tts']),
     ('riftbound', 'plugins.riftbound.fetch', ['riftbound']),
     ('sorcery_contested_realm', 'plugins.sorcery_contested_realm.fetch', ['curiosa']),
     ('star_wars_unlimited', 'plugins.star_wars_unlimited.fetch', ['swudb']),
