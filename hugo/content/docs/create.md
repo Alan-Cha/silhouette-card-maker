@@ -90,13 +90,13 @@ The [Ashes Reborn]({{% ref "../plugins/ashes_reborn" %}}) plugin supports **Ashe
 
 The [Bushiroad]({{% ref "../plugins/bushiroad" %}}) plugin supports **Bushiroad Deck Log** format for Cardfight Vanguard, Shadowverse: Evolve, Weiss Schwarz, Godzilla Card Game, and hololive.
 
-The [Digimon]({{% ref "../plugins/digimon" %}}) plugin supports **Digimoncard.app**, **Digimoncard.dev**, **Digimoncard.io**, **DigimonMeta**, **Tabletop Simulator**, and **Untap** formats.
+The [Digimon]({{% ref "../plugins/digimon" %}}) plugin supports **Digimoncard.app**, **Digimoncard.dev**, **Digimoncard.dev (Tabletop Simulator)**, **Digimoncard.io**, **DigimonMeta**, and **Untap** formats.
 
 The [Echoes of Astra]({{% ref "../plugins/echoes_of_astra" %}}) plugin supports **AstraBuilder** format.
 
 The [Elestrals]({{% ref "../plugins/elestrals" %}}) plugin supports **Elestrals** format.
 
-The [Final Fantasy]({{% ref "../plugins/final_fantasy" %}}) plugin supports **OCTGN**, **Tabletop Simulator**, and **Untap** formats.
+The [Final Fantasy]({{% ref "../plugins/final_fantasy" %}}) plugin supports **Materia Hunter (Tabletop Simulator)**, **OCTGN**, and **Untap** formats.
 
 The [Flesh and Blood]({{% ref "../plugins/flesh_and_blood" %}}) plugin supports **Fabrary** format.
 
@@ -110,7 +110,7 @@ The [Netrunner]({{% ref "../plugins/netrunner" %}}) plugin supports **bbCode** a
 
 The [One Piece]({{% ref "../plugins/one_piece" %}}) plugin supports **Egman Events** and **OPTCG Simulator** formats.
 
-The [Riftbound]({{% ref "../plugins/riftbound" %}}) plugin supports **Piltover Archive**, **Pixelborn**, and **Tabletop Simulator** formats.
+The [Riftbound]({{% ref "../plugins/riftbound" %}}) plugin supports **Piltover Archive**, **Pixelborn**, and **Riftmana (Tabletop Simulator)** formats.
 
 The [Sorcery: Contested Realm]({{% ref "../plugins/sorcery_contested_realm" %}}) plugin supports **Curiosa** format.
 

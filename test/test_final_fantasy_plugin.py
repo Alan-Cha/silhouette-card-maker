@@ -5,11 +5,21 @@ Tests deck format parsing and image fetching from Square Enix.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.final_fantasy.deck_formats import DeckFormat, parse_deck, parse_untap, parse_octgn, parse_tts
-from plugins.final_fantasy.fftcg import get_card_art_from_fftcg, request_fftcg, get_handle_card
-
+from plugins.final_fantasy.deck_formats import (
+    DeckFormat,
+    parse_deck,
+    parse_materiahunter_tts,
+    parse_octgn,
+    parse_untap,
+)
+from plugins.final_fantasy.fftcg import (
+    get_card_art_from_fftcg,
+    get_handle_card,
+    request_fftcg,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 
@@ -136,10 +146,10 @@ class TestOCTGNFormat:
         assert parsed_cards[0]['category'] == ""
 
 
-class TestTTSFormat:
+class TestMateriaHunterTTSFormat:
     """Test Tabletop Simulator format parsing (alias for Untap format)."""
 
-    def test_parse_tts_basic(self):
+    def test_parse_materiahunter_tts_basic(self):
         """Test that TTS format parses identically to Untap format."""
         deck_text = "1 Cloud (1-038R)\n2 Sol (1-002C)"
 
@@ -151,7 +161,7 @@ class TestTTSFormat:
                 'quantity': quantity
             })
 
-        parse_tts(deck_text, collect_card)
+        parse_materiahunter_tts(deck_text, collect_card)
 
         assert len(parsed_cards) == 2
         assert parsed_cards[0]['name'] == "Cloud"
@@ -195,14 +205,14 @@ class TestParseDeck:
         assert parsed_cards[0]['quantity'] == 2
 
     def test_parse_deck_routes_tts(self):
-        """Test that DeckFormat.TABLETOP_SIMULATOR routes to the TTS/untap parser."""
+        """Test that DeckFormat.MATERIAHUNTER_TTS routes to the Materia Hunter/Untap parser."""
         deck_text = "1 Cloud (1-038R)"
 
         parsed_cards = []
         def collect_card(index, name, serial_code, quantity):
             parsed_cards.append({'name': name})
 
-        parse_deck(deck_text, DeckFormat.TABLETOP_SIMULATOR, collect_card)
+        parse_deck(deck_text, DeckFormat.MATERIAHUNTER_TTS, collect_card)
 
         assert len(parsed_cards) == 1
         assert parsed_cards[0]['name'] == "Cloud"

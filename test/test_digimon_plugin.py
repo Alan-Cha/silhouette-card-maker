@@ -5,26 +5,26 @@ Tests deck format parsing and image fetching from digimoncard.io.
 import os
 import shutil
 import tempfile
+
 import pytest
 
 from plugins.digimon.deck_formats import (
     DeckFormat,
     parse_deck,
-    parse_tts,
-    parse_digimoncardio,
     parse_digimoncardapp,
+    parse_digimoncarddev_tts,
+    parse_digimoncardio,
     parse_digimonmeta,
     parse_untap,
 )
-from plugins.digimon.digimoncard import request_digimon, get_handle_card
-
+from plugins.digimon.digimoncard import get_handle_card, request_digimon
 
 # --- Unit Tests for Deck Format Parsing ---
 
-class TestTTSFormat:
+class TestDigimoncarddevTTSFormat:
     """Test Tabletop Simulator format parsing."""
 
-    def test_parse_tts(self):
+    def test_parse_digimoncarddev_tts(self):
         """Test parsing TTS format (Python list as string)."""
         deck_text = '["BT15-006","BT15-006","BT2-070"]'
 
@@ -36,7 +36,7 @@ class TestTTSFormat:
                 'quantity': quantity
             })
 
-        parse_tts(deck_text, collect_card)
+        parse_digimoncarddev_tts(deck_text, collect_card)
 
         assert len(parsed_cards) == 3
         assert parsed_cards[0]['card_code'] == "BT15-006"

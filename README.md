@@ -125,13 +125,13 @@ The [Ashes Reborn plugin](plugins/ashes_reborn/README.md) supports **Ashes** and
 
 The [Bushiroad plugin](plugins/bushiroad/README.md) supports **Bushiroad Deck Log** format for Cardfight Vanguard, Shadowverse: Evolve, Weiss Schwarz, Godzilla Card Game, and hololive.
 
-The [Digimon plugin](plugins/digimon/README.md) supports **Digimoncard.app**, **Digimoncard.dev**, **Digimoncard.io**, **DigimonMeta**, **Tabletop Simulator**, and **Untap** formats.
+The [Digimon plugin](plugins/digimon/README.md) supports **Digimoncard.app**, **Digimoncard.dev**, **Digimoncard.dev (Tabletop Simulator)**, **Digimoncard.io**, **DigimonMeta**, and **Untap** formats.
 
 The [Echoes of Astra plugin](plugins/echoes_of_astra/README.md) supports **AstraBuilder** format.
 
 The [Elestrals plugin](plugins/elestrals/README.md) supports **Elestrals** format.
 
-The [Final Fantasy plugin](plugins/final_fantasy/README.md) supports **OCTGN**, **Tabletop Simulator**, and **Untap** formats.
+The [Final Fantasy plugin](plugins/final_fantasy/README.md) supports **Materia Hunter (Tabletop Simulator)**, **OCTGN**, and **Untap** formats.
 
 The [Flesh and Blood plugin](plugins/flesh_and_blood/README.md) supports **Fabrary** format.
 
@@ -149,7 +149,7 @@ The [Netrunner plugin](plugins/netrunner/README.md) supports **bbCode** and **Ji
 
 The [One Piece plugin](plugins/one_piece/README.md) supports **Egman Events** and **OPTCG Simulator** formats.
 
-The [Riftbound plugin](plugins/riftbound/README.md) supports **Piltover Archive**, **Pixelborn**, and **Tabletop Simulator** formats.
+The [Riftbound plugin](plugins/riftbound/README.md) supports **Piltover Archive**, **Pixelborn**, and **Riftmana (Tabletop Simulator)** formats.
 
 The [Sorcery: Contested Realm plugin](plugins/sorcery_contested_realm/README.md) supports **Curiosa** format.
 

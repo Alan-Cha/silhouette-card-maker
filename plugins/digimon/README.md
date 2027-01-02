@@ -2,7 +2,7 @@
 
 This plugin reads a decklist, fetches the card images, and puts the card images into the proper `game/` directories.
 
-This plugin supports many decklist formats such as, `tts`, `digimonmeta`, and `untap`. To learn more, see [here](#formats).
+This plugin supports many decklist formats such as `digimoncarddev_tts`, `digimonmeta`, and `untap`. To learn more, see [here](#formats).
 
 ## Basic Instructions
 
@@ -12,12 +12,12 @@ If you're on macOS or Linux, open **Terminal**. If you're on Windows, open **Pow
 
 Create and start your virtual Python environment and install Python dependencies if you have not done so already. See [here](../../README.md#basic-usage) for more information.
 
-Put your decklist into a text file in [game/decklist](../game/decklist/). In this example, the filename is `deck.txt` and the decklist format is Tabletop Simulator (`tts`).
+Put your decklist into a text file in [game/decklist](../game/decklist/). In this example, the filename is `deck.txt` and the decklist format is the digimoncard.dev Tabletop Simulator export (`digimoncarddev_tts`).
 
 Run the script.
 
 ```sh
-python plugins/digimon/fetch.py game/decklist/deck.txt tts
+python plugins/digimon/fetch.py game/decklist/deck.txt digimoncarddev_tts
 ```
 
 Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy).
@@ -25,8 +25,8 @@ Now you can create the PDF using [`create_pdf.py`](../../README.md#create_pdfpy)
 ## CLI Options
 
 ```
-Usage: fetch.py [OPTIONS] DECK_PATH {digimoncardapp|digimoncarddev|digimoncardio
-                |digimonmeta|tts|untap}
+Usage: fetch.py [OPTIONS] DECK_PATH {digimoncardapp|digimoncarddev|digimoncard
+                dev_tts|digimoncardio|digimonmeta|untap}
 
 Options:
   --help  Show this message and exit.
@@ -91,6 +91,14 @@ BT9-109 X Antibody 4
 3 Myotismon (X Antibody)     P-145
 ```
 
+### `digimoncarddev_tts`
+
+Tabletop Simulator export from [digimoncard.dev](https://digimoncard.dev). In the deck editor, export the deck to TTS.
+
+```
+["Exported from https://digimoncard.dev","BT15-006","BT15-006","BT15-006","BT15-006","BT2-070","BT2-070","BT2-070","BT15-069","BT15-069","BT15-069","BT15-069","P-123","BT16-082","BT16-082","BT16-082","BT16-082","BT19-062","BT18-026","BT18-053","BT7-013","BT8-067","EX9-011","EX9-012","EX9-043","BT11-055","BT18-052","BT19-052","EX7-044","ST17-07","EX9-030","BT15-064","EX9-064","BT12-072","EX1-073","EX1-073","EX1-073","EX1-073","EX3-013","EX9-073","EX9-073","BT11-092","BT11-092","BT11-092","BT11-092","EX9-068","EX9-068","BT9-102","BT9-102","BT9-102","BT9-102","BT15-096","BT15-096","BT15-096","BT15-096"]
+```
+
 ### `digimoncardio`
 
 [digimoncard.io](https://digimoncard.io) format.
@@ -146,14 +154,6 @@ BT9-109 X Antibody 4
 3 (P-105)
 1 (EX7-074)
 2 (BT22-098)
-```
-
-### `tts`
-
-Tabletop Simulator format.
-
-```
-["Exported from https://digimoncard.dev","BT15-006","BT15-006","BT15-006","BT15-006","BT2-070","BT2-070","BT2-070","BT15-069","BT15-069","BT15-069","BT15-069","P-123","BT16-082","BT16-082","BT16-082","BT16-082","BT19-062","BT18-026","BT18-053","BT7-013","BT8-067","EX9-011","EX9-012","EX9-043","BT11-055","BT18-052","BT19-052","EX7-044","ST17-07","EX9-030","BT15-064","EX9-064","BT12-072","EX1-073","EX1-073","EX1-073","EX1-073","EX3-013","EX9-073","EX9-073","BT11-092","BT11-092","BT11-092","BT11-092","EX9-068","EX9-068","BT9-102","BT9-102","BT9-102","BT9-102","BT15-096","BT15-096","BT15-096","BT15-096"]
 ```
 
 ### `untap`
