@@ -1,6 +1,6 @@
 # Pokemon Plugin
 
-This plugin reads a decklist, automatically fetches card art from [Limitless](https://limitlesstcg.com/) and puts them in the proper `game/` directories.
+This plugin reads a decklist, automatically fetches card art from [various image sources](#image-sources) and puts them in the proper `game/` directories.
 
 This plugin supports decklist exports from [Limitless](https://limitlesstcg.com/) for both Pokemon TCG and Pokemon Pocket. To learn more, see [here](#formats).
 
@@ -68,3 +68,13 @@ Energy: 20
 1 Mist Energy TEF 161
 1 Legacy Energy TWM 167
 ```
+
+## Image Sources
+
+No single source has an image of every Pokemon card, so this plugin tries three sources for each card, in this order:
+
+1. [pokemontcg.io](https://pokemontcg.io/) images, for sets released before HeartGold & SoulSilver (2010) and for the Diamond & Pearl promos. The Limitless image server does not have these sets.
+2. The [Limitless](https://limitlesstcg.com/) image server, for all other Pokemon TCG and Pokemon TCG Pocket sets.
+3. A search of [TCGdex](https://tcgdex.dev/) by card name and number, for cards that the first two sources miss, such as a card with a mistyped set code.
+
+The Limitless export writes some cards the way Pokemon TCG Live imports them, such as `PR-SV 149` for a Scarlet & Violet promo or `BRS-TG 3` for a Trainer Gallery card. The plugin converts these back to the set codes and card numbers that Limitless uses.
