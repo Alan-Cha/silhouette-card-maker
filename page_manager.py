@@ -1,11 +1,11 @@
+import io
 import math
 from typing import List, NamedTuple, Tuple
 
+import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
-import matplotlib.lines as mlines
 from PIL import Image
-import io
 
 import size_convert
 from enums import Orientation, Registration

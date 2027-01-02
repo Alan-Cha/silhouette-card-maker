@@ -1,8 +1,9 @@
-from re import compile
 from enum import Enum
+from json import dumps, loads
+from re import compile
 from typing import Callable, Tuple
-from json import loads, dumps
-from .swudb import fetch_name_and_title
+
+from plugins.star_wars_unlimited.swudb import fetch_name_and_title
 
 card_data_tuple = Tuple[str, str, str, int] # Name, Title, Card Number, Quantity
 

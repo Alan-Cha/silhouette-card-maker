@@ -5,11 +5,21 @@ Tests deck format parsing and image fetching from Fabrary/fabtcg.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.flesh_and_blood.deck_formats import DeckFormat, parse_deck, parse_fabrary, Pitch
-from plugins.flesh_and_blood.fabtcg import request_fabtcg, get_handle_card, build_card_id, CARD_URL_TEMPLATE
-
+from plugins.flesh_and_blood.deck_formats import (
+    DeckFormat,
+    Pitch,
+    parse_deck,
+    parse_fabrary,
+)
+from plugins.flesh_and_blood.fabtcg import (
+    CARD_URL_TEMPLATE,
+    build_card_id,
+    get_handle_card,
+    request_fabtcg,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

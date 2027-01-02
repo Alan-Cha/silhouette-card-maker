@@ -5,13 +5,13 @@ These tests verify that all plugin fetch scripts can be imported and invoked
 without import errors. They use empty or minimal decklists to avoid requiring
 network access.
 """
-import os
 import glob
 import importlib
+import os
 import tempfile
+
 import pytest
 from click.testing import CliRunner
-
 
 # List of all plugins with their fetch modules and supported formats
 PLUGINS = [

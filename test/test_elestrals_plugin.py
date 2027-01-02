@@ -5,11 +5,15 @@ Tests deck format parsing and image fetching from Elestrals Play Network.
 import os
 import shutil
 import tempfile
+
 import pytest
 
 from plugins.elestrals.deck_formats import DeckFormat, parse_deck
-from plugins.elestrals.elestrals import request_elestrals, get_handle_card, DECK_ID_URL_TEMPLATE
-
+from plugins.elestrals.elestrals import (
+    DECK_ID_URL_TEMPLATE,
+    get_handle_card,
+    request_elestrals,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

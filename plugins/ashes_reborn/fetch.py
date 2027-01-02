@@ -1,13 +1,14 @@
 import sys
 from os import path
-from click import command, argument, Choice, option
+
+from click import Choice, argument, command, option
 
 # Add parent directory to path to allow imports when run as a script
 REPO_ROOT = path.abspath(path.join(path.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO_ROOT)
 
+from plugins.ashes_reborn.ashes import ImageServer, get_handle_card
 from plugins.ashes_reborn.deck_formats import DeckFormat, parse_deck
-from plugins.ashes_reborn.ashes import get_handle_card, ImageServer
 from utilities import configure_console_encoding, ensure_directory
 
 front_directory = path.join(REPO_ROOT, 'game', 'front')

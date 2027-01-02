@@ -5,11 +5,16 @@ Tests deck format parsing and image fetching.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.one_piece.deck_formats import DeckFormat, parse_deck, parse_optcgsim, parse_egman
-from plugins.one_piece.one_piece import request_bandai, get_handle_card
-
+from plugins.one_piece.deck_formats import (
+    DeckFormat,
+    parse_deck,
+    parse_egman,
+    parse_optcgsim,
+)
+from plugins.one_piece.one_piece import get_handle_card, request_bandai
 
 # --- Unit Tests for Deck Format Parsing ---
 

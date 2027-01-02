@@ -5,11 +5,11 @@ Tests deck format parsing and image fetching from Piltover Archive/Riftmana.
 import os
 import shutil
 import tempfile
+
 import pytest
 
+from plugins.riftbound.api import ImageServer, get_handle_card, request_api
 from plugins.riftbound.deck_formats import DeckFormat, parse_deck, parse_tts
-from plugins.riftbound.api import request_api, get_handle_card, ImageServer
-
 
 # --- Unit Tests for Deck Format Parsing ---
 

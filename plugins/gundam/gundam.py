@@ -1,7 +1,8 @@
 from os import path
 from re import IGNORECASE, sub
-from requests import Response, Session
 from time import sleep
+
+from requests import Response, Session
 
 from utilities import guess_extension
 

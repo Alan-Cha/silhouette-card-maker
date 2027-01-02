@@ -1,6 +1,7 @@
 import os
-import requests
 from time import sleep
+
+import requests
 
 session = requests.Session()
 

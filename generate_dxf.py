@@ -25,11 +25,25 @@ from pathlib import Path
 
 import click
 
-import page_manager
 import dxf_manager
+import page_manager
 import size_convert
 from enums import Orientation, OrientationMode, Variant
-from utilities import LayoutConfig, load_layout_config, template_name, resolve_card_size_alias, resolve_paper_size_alias, get_all_card_size_names, get_all_paper_size_names, find_best_orientation, resolve_cutting_templates_dir, extra_layout_paths, find_extra_layout_owner, BORDERLESS_INSET_MM, BORDERLESS_EXPANSION_MM
+from utilities import (
+    BORDERLESS_EXPANSION_MM,
+    BORDERLESS_INSET_MM,
+    LayoutConfig,
+    extra_layout_paths,
+    find_best_orientation,
+    find_extra_layout_owner,
+    get_all_card_size_names,
+    get_all_paper_size_names,
+    load_layout_config,
+    resolve_card_size_alias,
+    resolve_cutting_templates_dir,
+    resolve_paper_size_alias,
+    template_name,
+)
 
 SCRIPT_DIR = Path(__file__).parent
 CUTTING_TEMPLATES_DIR = resolve_cutting_templates_dir(SCRIPT_DIR / "cutting_templates")

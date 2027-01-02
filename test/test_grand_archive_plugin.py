@@ -5,11 +5,11 @@ Tests deck format parsing and image fetching from gatcg.com.
 import os
 import shutil
 import tempfile
+
 import pytest
 
 from plugins.grand_archive.deck_formats import DeckFormat, parse_deck, parse_omnideck
-from plugins.grand_archive.gatcg import request_gatcg, get_handle_card
-
+from plugins.grand_archive.gatcg import get_handle_card, request_gatcg
 
 # --- Unit Tests for Deck Format Parsing ---
 

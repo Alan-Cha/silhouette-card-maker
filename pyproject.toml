@@ -19,3 +19,6 @@ filterwarnings = [
 [tool.isort]
 profile = "black"
 src_paths = [".", "test"]
+# Skip files that git ignores, such as a virtual environment, so that
+# `isort .` checks the same files locally as in CI.
+skip_gitignore = true

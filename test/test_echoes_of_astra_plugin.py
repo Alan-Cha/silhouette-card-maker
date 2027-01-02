@@ -5,11 +5,16 @@ Tests deck URL pattern matching and Supabase API access.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.echoes_of_astra.api import request_astra, get_handle_card, ASTRA_ANON_KEY, ASTRA_DECK_URL_TEMPLATE
+from plugins.echoes_of_astra.api import (
+    ASTRA_ANON_KEY,
+    ASTRA_DECK_URL_TEMPLATE,
+    get_handle_card,
+    request_astra,
+)
 from plugins.echoes_of_astra.deck_formats import DeckFormat, parse_deck
-
 
 # --- Unit Tests ---
 

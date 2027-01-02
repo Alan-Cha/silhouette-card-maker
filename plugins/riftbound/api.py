@@ -1,8 +1,9 @@
+from enum import Enum
 from os import path
 from re import compile, search
-from enum import Enum
-import cloudscraper
 from time import sleep
+
+import cloudscraper
 
 PILTOVER_URL_TEMPLATE = 'https://cdn.piltoverarchive.com/cards/{card_number}.webp'
 RIFTMANA_URL_TEMPLATE = 'https://riftmana.com/wp-content/uploads/Cards/{card_number}.webp'

@@ -1,6 +1,7 @@
-from re import compile
 from enum import Enum
+from re import compile
 from typing import Callable, Tuple
+
 
 class Pitch(str, Enum):
     RED = '1'

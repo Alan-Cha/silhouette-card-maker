@@ -5,16 +5,22 @@ Tests deck format parsing and image fetching from SWUDB.
 import os
 import shutil
 import tempfile
+
 import pytest
 
-from plugins.star_wars_unlimited.deck_formats import DeckFormat, parse_deck, parse_melee, parse_picklist, parse_swudb_json
-from plugins.star_wars_unlimited.swudb import (
-    request_swudb,
-    get_handle_card,
-    fetch_name_and_title,
-    SWUDB_CARD_NUMBER_URL_TEMPLATE,
+from plugins.star_wars_unlimited.deck_formats import (
+    DeckFormat,
+    parse_deck,
+    parse_melee,
+    parse_picklist,
+    parse_swudb_json,
 )
-
+from plugins.star_wars_unlimited.swudb import (
+    SWUDB_CARD_NUMBER_URL_TEMPLATE,
+    fetch_name_and_title,
+    get_handle_card,
+    request_swudb,
+)
 
 # --- Unit Tests for Deck Format Parsing ---
 

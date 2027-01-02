@@ -2,6 +2,7 @@
 import os
 import shutil
 
+
 def delete_files():
     root_path = 'game'
     image_folders = ['front', 'double_sided']

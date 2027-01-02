@@ -5,19 +5,19 @@ Tests deck format parsing and image fetching from NRO Proxy.
 import os
 import shutil
 import tempfile
+
 import pytest
 
+from plugins.netrunner.api import get_handle_card, request_api
 from plugins.netrunner.deck_formats import (
     DeckFormat,
-    parse_deck,
-    parse_text,
     parse_bbcode,
+    parse_deck,
+    parse_jinteki,
     parse_markdown,
     parse_plain_text,
-    parse_jinteki,
+    parse_text,
 )
-from plugins.netrunner.api import request_api, get_handle_card
-
 
 # --- Unit Tests for Deck Format Parsing ---
 

@@ -1,7 +1,6 @@
 import re
-
 from enum import Enum
-from typing import Optional, Tuple, Callable
+from typing import Callable, Optional, Tuple
 
 # Name, Variant, Quantity
 card_data_tuple = Tuple[str, Optional[str], int]

@@ -1,8 +1,8 @@
-from re import compile
-from enum import Enum
 from _collections_abc import Set
-from typing import Callable, Tuple
 from ast import literal_eval
+from enum import Enum
+from re import compile
+from typing import Callable, Tuple
 
 card_data_tuple = Tuple[str, str, int] # name, card code, quantity
 
